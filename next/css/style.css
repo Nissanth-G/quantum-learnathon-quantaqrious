@@ -137,6 +137,17 @@ details.more > div { font-size: 16px; color: var(--ink-2); padding: 4px 0 4px 24
   .stage { border-radius: 12px; }
   .step { min-height: 62vh; padding-block: 28px 44px; opacity: 1; position: relative; z-index: 1; background: var(--bg); }
   .step:not(.is-active) { opacity: .55; }
+  /* full-bleed steps: no white column on a tinted band (Act 2) */
+  .step { margin-inline: calc(-1 * max(5vw, 16px)); padding-inline: max(5vw, 16px); }
+  /* a step scrolled to (autoplay, buttons) lands just below the sticky picture */
+  .step { scroll-margin-top: calc(var(--nav-h) + clamp(250px, 42vh, 420px) + 8px); }
+}
+
+/* phones and touch screens: every tap target at least 44px tall */
+@media (max-width: 600px), (pointer: coarse) {
+  .seg button { min-height: 44px; }
+  details.more summary { min-height: 44px; }
+  .topnav a { padding-block: 12px; }
 }
 
 /* ---------- tooltip for charts ---------- */

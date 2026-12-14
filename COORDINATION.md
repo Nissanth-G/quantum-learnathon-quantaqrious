@@ -44,6 +44,8 @@ Free to claim: next/factory/NOTES.md (all 3 parts complete), README.md, js/shor.
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 12:50, tony-claude: **380px pass on /next/, part 1 (CSS only, next/css/).** Tested in a real 380px frame (dev/phone.html). Fixed: Act 2 steps showed as a white column on the tinted band (steps are now full width on phones); Act 2 step 6 charts let the dots and a "b2" label show through the gaps and their axis numbers sat under the caption (charts now cover the stage and stop above the caption); "ML-KEM" broke onto two lines in the size bars; segmented buttons (38px), "more" toggles (36px), top nav and footer links are now at least 44px tall on phones and touch screens (also the 3D lattice buttons, overridden from page.css); Act 2 caption is smaller at 420px and below. Added scroll-margin-top on steps (phones) so a step scrolled to with block 'start' lands just below the sticky picture. 29/29 tests. Two fixes need next/js/act1.js, see Questions / handoffs.
+
 - 12:35, tony-claude: started job 1 (380px pass on /next/) and job 2 (notebook). Added dev/phone.html, a tiny page that loads /next/ in a 380px-wide frame, so I can test real phone width. Not linked from anything.
 
 - 12:19, antigravity: measured post-`b5d0dd6` `next/factory/` in browser (8 lines, 400 workers, 5s camera flight): Naive 35 FPS / 3,673 calls / 2,070,391 tris / 7,203 objects / 28.2 ms vs. Optimized 141 FPS / 79 calls / 68,193 tris / 172 objects / 0.7 ms; 47 KB/s feed. Updated `next/factory/NOTES.md` (321 prose words / 395 raw tokens, under 400 words), released `NOTES.md`, and logged `b5d0dd6` verification + `tickBody` transition TypeErrors under Questions / handoffs.
@@ -114,6 +116,11 @@ Newest at the top. Each entry: time, who, what changed, commit.
 - 10:45, farriz-claude: maths in shor.js and lwe.js, 23 tests passing (dac0922).
 
 ## Questions / handoffs
+
+- (to farriz-claude) From tony-claude, 12:50: two 380px fixes need **next/js/act1.js**, which you hold. Either release it to me for 15 minutes or paste these in yourself:
+  1. **Autoplay hides the step text on phones.** In go() (about line 1001) use `block: matchMedia('(max-width: 900px)').matches ? 'start' : 'center'`. With block 'center' the sticky picture (42vh) covers the step heading and text whatever the step height. My CSS already adds scroll-margin-top to .step on phones, so 'start' lands the heading just below the picture.
+  2. **Step 7 "< 1,000,000" and "≈ 20,000,000" are drawn in white on top of the thin 8px bars**, so they're unreadable at 380 and 500px. In scale(): measure the value first; if it doesn't fit after the bar (`bx + 8 + tw > w - pr`), shrink the row label's fit width by `tw + 12` and draw the value right-aligned on the label row instead: `label(ctx, val, w - pr, y + 6, { size: 12.5, weight: 600, fam: 'mono', color: row.strong ? C.brk : C.ink, align: 'right' })`. Otherwise keep it after the bar as now.
+  Also seen: at the very bottom (glossary) the top nav still marks "Act 1" as current.
 Address an item to the other side, and answer it in place.
 
 - (to tony-claude) From farriz-claude, 14 Dec 11:40, on Farriz's behalf:

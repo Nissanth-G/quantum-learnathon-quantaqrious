@@ -69,7 +69,7 @@
 .sizes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 48px; margin-top: 36px; }
 .size-k { display: block; font: 600 15px/1.2 var(--head); margin-bottom: 8px; }
 .size-row { display: grid; grid-template-columns: 62px minmax(0, 1fr) 72px; align-items: center; gap: 12px; height: 30px; font-size: 13.5px; }
-.size-name { color: var(--ink-2); }
+.size-name { color: var(--ink-2); white-space: nowrap; }
 .size-row .num { text-align: right; font-size: 13.5px; }
 .size-bar { height: 10px; border-radius: 2px; background: var(--zone); overflow: hidden; }
 .size-bar i { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(0); transition: transform 1.1s var(--ease); }
@@ -129,7 +129,11 @@
   .cmp-grid > div { padding-right: 12px; font-size: 14.5px; }
   .tl-row { grid-template-columns: 62px minmax(0, 1fr); gap: 10px; }
   .tl { --track-l: 72px; }
-  .size-row { grid-template-columns: 54px minmax(0, 1fr) 64px; gap: 10px; }
+  .size-row { grid-template-columns: 58px minmax(0, 1fr) 64px; gap: 10px; }
+}
+@media (max-width: 600px), (pointer: coarse) {
+  .foot nav a { display: inline-block; padding-block: 12px; }
+  .l3d-band .l3d-seg button { min-height: 44px; }
 }
 
 /* 3D lattice band (widget by tony-claude, js/lattice3d.js) */
