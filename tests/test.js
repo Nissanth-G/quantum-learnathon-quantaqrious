@@ -202,4 +202,26 @@ test('3D: Babai rounding recovers noisy points with the good basis, much less wi
   assert.ok(g.correct >= 195); assert.ok(b.correct < 120);
 });
 
+test('periodFromPeak refuses measurements that miss every spike (C1)', () => {
+  assert.strictEqual(Shor.periodFromPeak(52, 15, 7, 256).r, null);
+  assert.strictEqual(Shor.periodFromPeak(189, 15, 7, 256).r, null);
+  const q21 = Shor.registerSize(21).Q, q35 = Shor.registerSize(35).Q;
+  assert.strictEqual(Shor.periodFromPeak(394, 21, 2, q21).r, null);
+  assert.strictEqual(Shor.periodFromPeak(1720, 35, 2, q35).r, null);
+});
+
+test('most of the spike weight still gives r for every N, a', () => {
+  for (const N of [15, 21, 35]) {
+    for (const a of Shor.goodBases(N)) {
+      const r = Shor.period(a, N);
+      const { Q } = Shor.registerSize(N);
+      const probs = Shor.qftProbs(a, N, Q).probs || Shor.qftProbs(a, N, Q);
+      let mass = 0, ok = 0;
+      probs.forEach((p, y) => { if (y) { mass += p; if (Shor.periodFromPeak(y, N, a, Q).r === r) ok += p; } });
+      console.log(`     N=${N} a=${a} r=${r}: ${(100 * ok / mass).toFixed(0)}% of nonzero outcomes give r`);
+      assert.ok(ok / mass > 0.5);
+    }
+  }
+});
+
 console.log(`\n${passed} tests passed`);

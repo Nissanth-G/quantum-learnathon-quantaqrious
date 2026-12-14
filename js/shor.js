@@ -171,24 +171,28 @@
     const steps = [];
     let found = null;
     for (const c of cs) {
-      if (c.p === 0) continue; // 0/1 says nothing about r, skip it
+      if (c.p === 0 || c.q === 1) continue; // 0/1 and 1/1 say nothing about r, skip them
       if (c.q >= N || c.q === 0) break;
+      // Shor's rule: only a fraction within 1/(2Q) of y/Q can be j/r. Anything
+      // farther away came from a measurement that missed the spikes.
+      const close = Math.abs(peak / Q - c.p / c.q) <= 1 / (2 * Q);
       let works = null;
+      if (!close) { steps.push({ p: c.p, q: c.q, works: a === undefined ? null : false, close }); continue; }
       if (a !== undefined) {
         works = false;
         for (let mult = 1; mult * c.q < N + 1; mult++) {
           if (modPow(a, mult * c.q, N) === 1) { works = mult * c.q; break; }
         }
       }
-      steps.push({ p: c.p, q: c.q, works });
+      steps.push({ p: c.p, q: c.q, works, close });
       // keep the smallest value that works: a multiple found early can be 2r, not r
       if (works && (found === null || works < found)) found = works;
     }
     if (a === undefined) {
-      const last = steps[steps.length - 1];
-      found = last ? last.q : null;
+      const near = steps.filter((st) => st.close);
+      found = near.length ? near[near.length - 1].q : null;
     }
-    return { r: found, steps, terms, reason: found ? null : 'No denominator worked. Measure again.' };
+    return { r: found, steps, terms, reason: found ? null : 'This measurement missed the spikes, so no fraction fits. Measure again.' };
   }
 
   /**
