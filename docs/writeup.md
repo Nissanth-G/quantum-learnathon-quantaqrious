@@ -4,7 +4,7 @@
 **Track 4:** Post-Quantum Cryptography
 
 **Live app:** https://farrizjoy.github.io/QuantaQrious/ (no login)
-**Notebook:** _[fill in: Kaggle notebook link]_ (also `notebook/shor_lattice.ipynb` in the repo)
+**Notebook:** https://www.kaggle.com/code/farrizj/lattice-shor-vs-lattice-cryptography (also `notebook/shor_lattice.ipynb` in the repo)
 **Code:** https://github.com/farrizjoy/QuantaQrious
 
 ## The idea
