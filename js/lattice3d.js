@@ -143,11 +143,14 @@
     const fitView = () => Math.max(RADIUS * 1.25, ...bases[o.basis].map(len)) * 1.28;
     let view = fitView(), zoomRaf = 0;
     function zoomTo() {
-      const from = view, to = fitView(), t0 = performance.now(), ms = reduced ? 0 : 450;
+      const from = (view > 0 && isFinite(view)) ? view : fitView(), to = fitView(), t0 = performance.now(), ms = reduced ? 0 : 450;
       cancelAnimationFrame(zoomRaf);
-      const step = (now) => {
-        const k = ms ? Math.min(1, (now - t0) / ms) : 1, e = 1 - Math.pow(1 - k, 3);
-        view = from + (to - from) * e; draw();
+      const step = () => {
+        // use performance.now(), not the rAF timestamp: on a busy page that can lag t0 and push k far below 0
+        const k = ms ? Math.max(0, Math.min(1, (performance.now() - t0) / ms)) : 1, e = 1 - Math.pow(1 - k, 3);
+        view = from + (to - from) * e;
+        if (!(view > 0) || !isFinite(view)) view = to;
+        draw();
         if (k < 1) zoomRaf = requestAnimationFrame(step);
       };
       zoomRaf = requestAnimationFrame(step);
@@ -165,7 +168,7 @@
       const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
       const x1 = p[0] * cy - p[2] * sy, z1 = p[0] * sy + p[2] * cy;
       const y2 = p[1] * cp - z1 * sp, z2 = p[1] * sp + z1 * cp;
-      const camera = view * 5, s = camera / (camera - z2);
+      const camera = view * 5, s = camera / Math.max(camera * 0.2, camera - z2);
       const scale = Math.min(W, H) / 2 / view;
       return { x: W / 2 + x1 * s * scale, y: H / 2 - y2 * s * scale, z: z2, s };
     }
@@ -266,7 +269,7 @@
       cancelAnimationFrame(raf);
       if (reduced || !visible) return;
       raf = requestAnimationFrame((now) => {
-        const dt = last ? Math.min(now - last, 50) : 16; last = now;
+        const dt = last ? Math.max(0, Math.min(now - last, 50)) : 16; last = now;
         idle += dt;
         if (!drag && idle > 2500) { yaw += dt * 0.00025; draw(); }
         loop();
