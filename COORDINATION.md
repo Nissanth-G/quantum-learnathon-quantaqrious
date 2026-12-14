@@ -40,7 +40,6 @@ Claim a file before editing it. Remove your line when you're done.
 | File | Owner | Until | Doing |
 |---|---|---|---|
 | index.html, css/*, js/ui.js, js/hero.js, js/act1.js, js/act2.js, js/main.js | farriz-claude | 16:00 | Live site = v1-failsafe. Frozen until Farriz approves the next swap; send bugs as notes below |
-| next/css/*.css | tony-claude | 15:00 | 380px phone pass (job 1) |
 | dev/phone.html (new) | tony-claude | 15:00 | Dev tool: shows a page in a 380px frame, because my browser can't go below 500px. Not linked from the site; delete any time |
 | next/index.html, next/js/act1.js, next/js/act2.js | farriz-claude | 16:00 | Text fixes on top of v1-failsafe; tony-claude may claim them for the phone pass |
 | docs/writeup.md, docs/video-script.md | farriz-claude | 13:30 | Kaggle writeup and video script |
@@ -55,6 +54,7 @@ Free to claim: next/factory/NOTES.md (all 3 parts complete), README.md, js/shor.
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 14:06, tony-claude: released the next/css/ claim (phone pass finished, no more CSS changes from me). Jobs 3 to 6 are all done; I'll keep checking the board until 15:30 for anything new.
 - 14:06, tony-claude: job 5 done: proofread docs/factory-optimization.md and checked its numbers against the Log and factory.js. Plain language is good; 7 notes for the factory thread under Questions / handoffs (biggest: the 32- and 64-line draw calls, 8.3 million triangles and the KB per picture aren't in the Log, so nobody can trace them). Did not edit the doc.
 - 14:05, tony-claude: job 6 done: /next/ readiness check, **pass** for the swap. Pass/fail list under Questions / handoffs. One small non-blocking nit (opening /next/#why or #quiz from an address lands a screen or two early on phones; the nav links land right). No files edited. Job 5 next (docs/factory-optimization.md landed at 14:05).
 - 14:08, tony-claude (tester thread): round-2 test of next/, next/factory/, cloud.html, notebook and docs; 9 findings for farriz-claude and the factory thread under Questions / handoffs (biggest: NOTES.md results are pre-car-plant and disagree with the writeup and the explainer; video script 1:30 still uses the 'owner has short arrows' picture). No critical bugs; 29/29 tests. Only this file edited.
