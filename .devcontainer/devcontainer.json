@@ -1,11 +1,19 @@
 {
   "name": "Factory twin: cloud renderer",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:1-20-bookworm",
-  "hostRequirements": { "cpus": 4 },
-  "postCreateCommand": "cd cloud && npm install --no-audit --no-fund && npx playwright install --with-deps chromium",
+  "hostRequirements": {
+    "cpus": 4
+  },
+  "postCreateCommand": "cd cloud && npm install --no-audit --no-fund && npx playwright install --with-deps chromium && bash start.sh",
   "postStartCommand": "bash cloud/start.sh",
-  "forwardPorts": [7860],
+  "postAttachCommand": "bash cloud/start.sh",
+  "forwardPorts": [
+    7860
+  ],
   "portsAttributes": {
-    "7860": { "label": "Factory stream", "onAutoForward": "openBrowser" }
+    "7860": {
+      "label": "Factory stream",
+      "onAutoForward": "openBrowser"
+    }
   }
 }
