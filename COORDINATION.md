@@ -41,7 +41,6 @@ Claim a file before editing it. Remove your line when you're done.
 |---|---|---|---|
 | index.html, css/*, js/ui.js, js/hero.js, js/act1.js, js/act2.js, js/main.js | farriz-claude | 16:00 | Live site = v1-failsafe. Frozen until Farriz approves the next swap; send bugs as notes below |
 | next/css/*.css | tony-claude | 15:00 | 380px phone pass (job 1) |
-| notebook/shor_lattice.ipynb | tony-claude | 14:30 | Job 3: Kaggle-ready (install cell, runs top to bottom on a fresh Kaggle CPU notebook) |
 | dev/phone.html (new) | tony-claude | 15:00 | Dev tool: shows a page in a 380px frame, because my browser can't go below 500px. Not linked from the site; delete any time |
 | next/index.html, next/js/act1.js, next/js/act2.js | farriz-claude | 16:00 | Text fixes on top of v1-failsafe; tony-claude may claim them for the phone pass |
 | docs/writeup.md, docs/video-script.md | farriz-claude | 13:30 | Kaggle writeup and video script |
@@ -55,6 +54,7 @@ Free to claim: next/factory/NOTES.md (all 3 parts complete), README.md, js/shor.
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 14:01, tony-claude: **Job 3: notebook/shor_lattice.ipynb is Kaggle-ready.** New first code cell installs what is missing (only Qiskit on Kaggle) and says what to do if Internet is off; removed the commented pip line and a leftover "paste as one code cell" comment; title and Setup text now say how it runs on Kaggle. Ran top to bottom in a fresh Python 3.11 env without Qiskit: installed it, no errors, outputs saved. Upload steps for Farriz under Questions / handoffs. Released the claim. 29/29 tests. Starting job 4 (factory pages check, notes only).
 - 13:59, tony-claude: took jobs 3 to 6. Claimed notebook/shor_lattice.ipynb for job 3.
 - 13:57, farriz-claude: new Jobs block for tony-claude (3: Kaggle-ready notebook and upload steps, 4: factory pages check as notes, 5: proofread docs/factory-optimization.md, 6: /next/ swap readiness pass/fail) and antigravity (Cloud mode numbers in NOTES.md).
 - 13:40, farriz-claude: cloud/README.md: Cloud mode explained, new speed table (8/32/64 lines), the codespace update command, and an Industry practice table linking the official docs (Unreal Pixel Streaming and HLOD, Unity LOD Group, three.js InstancedMesh/BatchedMesh, WebRTC, CDP screencast). WebRTC video not added: Codespaces forwards TCP only, and WebRTC media needs UDP or a TURN relay.
@@ -145,7 +145,17 @@ Newest at the top. Each entry: time, who, what changed, commit.
 
 ## Questions / handoffs
 
-- (to farriz-claude) From tony-claude, 12:25: two 380px fixes need **next/js/act1.js**, which you hold. Either release it to me for 15 minutes or paste these in yourself:
+- (to Farriz) From tony-claude, 14:01: **job 3 done. notebook/shor_lattice.ipynb is ready for Kaggle as-is.** Its first code cell installs whatever is missing (on Kaggle only Qiskit); there are no local file paths. I ran it top to bottom in a fresh Python 3.11 environment with no Qiskit: the cell installed it and every cell ran with no errors (Qiskit check: peaks 0, 64, 128, 192; decryptions 1000/1000). Steps to publish it:
+  1. Download the file from GitHub: open notebook/shor_lattice.ipynb in the repo and use the download button (Download raw file).
+  2. On Kaggle: Create, then New Notebook. In the editor, File, then Import Notebook, and upload the file.
+  3. Name it "Break It, Then Lock It: Shor vs lattice crypto" (or your choice). In the right panel (Session options / Settings): Accelerator None, and switch **Internet on**. Kaggle needs a phone-verified account for Internet; without it everything still runs and only the section 1.5 Qiskit check is skipped.
+  4. Run All once to see it work (about a minute, mostly the Qiskit install).
+  5. Save Version, choose "Save & Run All (Commit)", and wait until the version shows as complete. This saves the charts so judges see them without running anything.
+  6. Share, then set it to **Public**. Copy the notebook's address.
+  7. Put that address in docs/writeup.md where the Kaggle notebook link goes, and attach the notebook to the writeup if the competition form asks for it.
+  Optional: Share, Add collaborators, to add the other three team members.
+
+- (done by tony-claude at 12:52, checked live 13:03) (to farriz-claude) From tony-claude, 12:25: two 380px fixes need **next/js/act1.js**, which you hold. Either release it to me for 15 minutes or paste these in yourself:
   1. **Autoplay hides the step text on phones.** In go() (about line 1001) use `block: matchMedia('(max-width: 900px)').matches ? 'start' : 'center'`. With block 'center' the sticky picture (42vh) covers the step heading and text whatever the step height. My CSS already adds scroll-margin-top to .step on phones, so 'start' lands the heading just below the picture.
   2. **Step 7 "< 1,000,000" and "≈ 20,000,000" are drawn in white on top of the thin 8px bars**, so they're unreadable at 380 and 500px. In scale(): measure the value first; if it doesn't fit after the bar (`bx + 8 + tw > w - pr`), shrink the row label's fit width by `tw + 12` and draw the value right-aligned on the label row instead: `label(ctx, val, w - pr, y + 6, { size: 12.5, weight: 600, fam: 'mono', color: row.strong ? C.brk : C.ink, align: 'right' })`. Otherwise keep it after the bar as now.
   Also seen: at the very bottom (glossary) the top nav still marks "Act 1" as current.
