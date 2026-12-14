@@ -103,7 +103,7 @@
       });
       return () => box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(o[key]))));
     }
-    const syncBasis = seg('basis', [['good', 'Good basis'], ['bad', 'Bad basis']], (v) => { o.basis = v; recompute(); });
+    const syncBasis = seg('basis', [['good', 'Good basis'], ['bad', 'Bad basis']], (v) => { o.basis = v; recompute(); zoomTo(); });
     const syncNoise = seg('noise', NOISES.map((n) => [String(n), n === 0 ? 'None' : '±' + n]), (v) => { o.noise = Number(v); recompute(); });
     // seg compares String(o[key]) with dataset values
     svBtn.addEventListener('click', () => { o.showShortest = !o.showShortest; sync(); });
@@ -139,7 +139,19 @@
 
     // --- 3D view ---
     let yaw = 0.6, pitch = -0.35, W = 0, H = 0, dpr = 1;
-    const view = 19; // half-width of the scene in lattice units (bad arrows reach about 18)
+    // half-width of the scene in lattice units: fit the point cloud, or the long bad arrows (about 18)
+    const fitView = () => Math.max(RADIUS * 1.25, ...bases[o.basis].map(len)) * 1.28;
+    let view = fitView(), zoomRaf = 0;
+    function zoomTo() {
+      const from = view, to = fitView(), t0 = performance.now(), ms = reduced ? 0 : 450;
+      cancelAnimationFrame(zoomRaf);
+      const step = (now) => {
+        const k = ms ? Math.min(1, (now - t0) / ms) : 1, e = 1 - Math.pow(1 - k, 3);
+        view = from + (to - from) * e; draw();
+        if (k < 1) zoomRaf = requestAnimationFrame(step);
+      };
+      zoomRaf = requestAnimationFrame(step);
+    }
 
     function colors() {
       const cs = getComputedStyle(el);
@@ -153,7 +165,7 @@
       const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
       const x1 = p[0] * cy - p[2] * sy, z1 = p[0] * sy + p[2] * cy;
       const y2 = p[1] * cp - z1 * sp, z2 = p[1] * sp + z1 * cp;
-      const camera = view * 3.2, s = camera / (camera - z2);
+      const camera = view * 5, s = camera / (camera - z2);
       const scale = Math.min(W, H) / 2 / view;
       return { x: W / 2 + x1 * s * scale, y: H / 2 - y2 * s * scale, z: z2, s };
     }
