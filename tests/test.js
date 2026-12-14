@@ -160,7 +160,7 @@ test('encrypt/decrypt one bit works with small noise', () => {
   }
 });
 
-test('"Shor tries again": noise turns spikes into a flat histogram', () => {
+test('"Shor tries again": noise makes the spikes fade', () => {
   const clean = LWE.noisyPeriodProbs({ noise: 0 });
   const noisy = LWE.noisyPeriodProbs({ noise: 2 });
   const sum = (p) => p.reduce((s, x) => s + x, 0);
@@ -169,6 +169,37 @@ test('"Shor tries again": noise turns spikes into a flat histogram', () => {
   const pc = LWE.peakiness(clean.probs), pn = LWE.peakiness(noisy.probs);
   console.log(`     peakiness clean ${pc.toFixed(1)}, noisy ${pn.toFixed(1)}`);
   assert.ok(pc > 3 * pn);
+});
+
+/* ---------------- 3D lattice ---------------- */
+test('3D: good and bad bases span the same lattice (same volume, integer change of basis)', () => {
+  assert.strictEqual(LWE.det3(LWE.UNIMODULAR_3D), 1);
+  assert.strictEqual(Math.abs(LWE.det3(LWE.GOOD_BASIS_3D)), Math.abs(LWE.det3(LWE.BAD_BASIS_3D)));
+  for (const row of LWE.BAD_BASIS_3D) assert.ok(LWE.coords3(LWE.GOOD_BASIS_3D, row).every((x) => close(x, Math.round(x))));
+  for (const row of LWE.GOOD_BASIS_3D) assert.ok(LWE.coords3(LWE.BAD_BASIS_3D, row).every((x) => close(x, Math.round(x))));
+});
+
+test('3D: latticePoints3 gives the same points for both bases', () => {
+  const key = (pts) => pts.map((q) => q.p.join(',')).sort().join(' ');
+  assert.strictEqual(key(LWE.latticePoints3(LWE.GOOD_BASIS_3D, 8)), key(LWE.latticePoints3(LWE.BAD_BASIS_3D, 8)));
+});
+
+test('3D: shortestVector3 matches a wide brute-force search, from either basis', () => {
+  let best = Infinity;
+  for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) for (let k = -6; k <= 6; k++) {
+    if (!i && !j && !k) continue;
+    best = Math.min(best, Math.hypot(...LWE.latticePoint3(LWE.GOOD_BASIS_3D, [i, j, k])));
+  }
+  assert.ok(close(LWE.shortestVector3(LWE.GOOD_BASIS_3D).length, best));
+  assert.ok(close(LWE.shortestVector3(LWE.BAD_BASIS_3D).length, best));
+});
+
+test('3D: Babai rounding recovers noisy points with the good basis, much less with the bad one', () => {
+  const g0 = LWE.noisyDecode3({ noise: 0, count: 200 }), b0 = LWE.noisyDecode3({ basis: LWE.BAD_BASIS_3D, noise: 0, count: 200 });
+  assert.strictEqual(g0.correct, 200); assert.strictEqual(b0.correct, 200);
+  const g = LWE.noisyDecode3({ noise: 1, count: 200 }), b = LWE.noisyDecode3({ basis: LWE.BAD_BASIS_3D, noise: 1, count: 200 });
+  console.log(`     noise 1: good basis right ${g.correct}/200, bad basis right ${b.correct}/200`);
+  assert.ok(g.correct >= 195); assert.ok(b.correct < 120);
 });
 
 console.log(`\n${passed} tests passed`);

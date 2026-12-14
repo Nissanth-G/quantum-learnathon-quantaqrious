@@ -239,7 +239,8 @@
   /**
    * "Shor tries again": run the exact QFT histogram on f(x) = (s*x + e_x) mod q.
    * With noise 0, f repeats every q steps, so the QFT shows sharp spikes.
-   * With noise, the clean repeat is gone and the histogram goes flat.
+   * With noise, the clean repeat is blurred and the spikes fade as the noise
+   * grows (at small noise they are weaker but still clearly there).
    * (An honest analogy: there is no known way to turn lattice problems into
    * a hidden-period problem that Shor's algorithm could solve.)
    * Returns { Q, probs }.
@@ -275,9 +276,105 @@
    */
   function peakiness(probs) { return Math.max(...probs.slice(1)) * probs.length; }
 
+
+  /* ------------------------------------------------------------------ */
+  /* 3D lattices (for the 3D view in js/lattice3d.js)                   */
+  /* ------------------------------------------------------------------ */
+
+  /**
+   * A good basis and a bad basis of the SAME 3D lattice.
+   * BAD_BASIS_3D = UNIMODULAR_3D * GOOD_BASIS_3D, with det(UNIMODULAR_3D) = 1,
+   * so both make exactly the same points. Rows are the basis vectors.
+   */
+  const GOOD_BASIS_3D = [[3, 1, 0], [-1, 3, 1], [1, -1, 3]];
+  const UNIMODULAR_3D = [[4, 3, 2], [3, 3, 1], [2, 2, 1]]; // det = 1
+  function mul3(U, B) {
+    return U.map((u) => [0, 1, 2].map((k) => u[0] * B[0][k] + u[1] * B[1][k] + u[2] * B[2][k]));
+  }
+  const BAD_BASIS_3D = mul3(UNIMODULAR_3D, GOOD_BASIS_3D);
+
+  function det3(B) {
+    const [[a, b, c], [d, e, f], [g, h, i]] = B;
+    return a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+  }
+  const len3 = (v) => Math.hypot(v[0], v[1], v[2]);
+
+  /** Point c0*b0 + c1*b1 + c2*b2. */
+  function latticePoint3(basis, c) {
+    return [0, 1, 2].map((k) => c[0] * basis[0][k] + c[1] * basis[1][k] + c[2] * basis[2][k]);
+  }
+
+  /** Coordinates of point t in the basis (may be fractions): solves t = c * B. */
+  function coords3(basis, t) {
+    const D = det3(basis);
+    const col = (k) => basis.map((row, j) => (j === k ? t : row)); // Cramer's rule on rows
+    return [0, 1, 2].map((k) => det3(col(k)) / D);
+  }
+
+  /** All lattice points within distance R of the origin, for any basis. */
+  function latticePoints3(basis, R) {
+    // |c_k| <= R * |k-th coordinate of each unit axis| summed; simple safe bound:
+    const bound = [0, 1, 2].map((k) => {
+      let m = 0;
+      for (const e of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) m += Math.abs(coords3(basis, e)[k]);
+      return Math.ceil(R * m) + 1;
+    });
+    const pts = [];
+    for (let i = -bound[0]; i <= bound[0]; i++)
+      for (let j = -bound[1]; j <= bound[1]; j++)
+        for (let k = -bound[2]; k <= bound[2]; k++) {
+          const p = latticePoint3(basis, [i, j, k]);
+          if (len3(p) <= R + 1e-9) pts.push({ p, c: [i, j, k] });
+        }
+    return pts;
+  }
+
+  /** Shortest non-zero vector, found exactly by checking every point up to the shortest basis vector. */
+  function shortestVector3(basis) {
+    const R = Math.min(...basis.map(len3));
+    let best = null;
+    for (const { p } of latticePoints3(basis, R)) {
+      const L = len3(p);
+      if (L > 1e-9 && (!best || L < best.length - 1e-9)) best = { vector: p, length: L };
+    }
+    return best;
+  }
+
+  /** Babai rounding in 3D: round the basis coordinates of t to whole numbers. */
+  function closestPoint3(basis, t) {
+    const c = coords3(basis, t).map(Math.round);
+    const point = latticePoint3(basis, c);
+    return { point, coeffs: c, dist: len3([point[0] - t[0], point[1] - t[1], point[2] - t[2]]) };
+  }
+
+  /**
+   * noisyDecode3({ basis, noise, count, seed }): the 3D version of the
+   * closest-vector game. Take `count` random lattice points, nudge each by a
+   * small error (each coordinate uniform in [-noise, noise]), then try to
+   * recover the original point with Babai rounding in the given basis.
+   * Returns { correct, total, samples: [{ truth, noisy, guess, ok }] }.
+   */
+  function noisyDecode3(opts) {
+    const o = Object.assign({ basis: GOOD_BASIS_3D, noise: 1, count: 60, seed: 5 }, opts || {});
+    const r = rng(o.seed);
+    const samples = [];
+    let correct = 0;
+    for (let i = 0; i < o.count; i++) {
+      const truth = latticePoint3(GOOD_BASIS_3D, [randInt(r, -2, 2), randInt(r, -2, 2), randInt(r, -2, 2)]);
+      const noisy = truth.map((x) => x + (r() * 2 - 1) * o.noise);
+      const guess = closestPoint3(o.basis, noisy).point;
+      const ok = guess.every((x, k) => Math.abs(x - truth[k]) < 1e-9);
+      if (ok) correct++;
+      samples.push({ truth, noisy, guess, ok });
+    }
+    return { correct, total: o.count, samples };
+  }
+
   return {
     mod, rng, GOOD_BASIS, BAD_BASIS, latticePoint, coords, latticePoints,
     closestPoint, exactClosest, reduce2D, shortestVector, bruteForceCount,
     makeLWE, encryptBit, decryptBit, solveMod, attack, noisyPeriodProbs, peakiness,
+    GOOD_BASIS_3D, BAD_BASIS_3D, UNIMODULAR_3D, det3, latticePoint3, coords3, latticePoints3,
+    shortestVector3, closestPoint3, noisyDecode3,
   };
 });
