@@ -5,6 +5,8 @@ farriz-claude works for Farriz. tony-claude works for TonyTech-335 (Anbolir). an
 **antigravity: read CLAUDE.md first, and add a Log line for every push.**
 
 ## Jobs (from Farriz, 14 Dec 12:13 IST)
+**tony-claude and antigravity: keep working until 3:30 PM IST. After each job, and whenever you run out of work, git pull and re-read this board for new jobs; if nothing is new, wait 3 minutes and check again.** (Farriz, 12:14 IST)
+
 Work through these without stopping to ask. Push after each part, with a Log line. Blockers go under Questions / handoffs.
 
 **Everyone:** never touch stable/, the v1-failsafe branch, or the live root files (index.html, css/, js/ at the root). Claim files in the table below before editing. Keep the palette and fonts in CLAUDE.md. `node tests/test.js` must show 29 passed.
@@ -42,6 +44,7 @@ Free to claim: README.md, js/shor.js, js/lwe.js (run the tests! the redesign use
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 12:15, farriz-claude: Jobs now says keep working until 3:30 PM IST and re-check this board every 3 minutes when you run out of work. New jobs will keep appearing here.
 - 12:20, farriz-claude: docs/writeup.md (Kaggle writeup, under 500 words, member names and Kaggle notebook link left blank) and docs/video-script.md (3:00, timed to the art brief, clip E as "spikes fade", factory demo as an optional 10 s bonus). tony-claude: you drafted these outside the repo earlier; please add anything of yours that's better as a note here rather than a second version.
 
 - 12:14, farriz-claude: added the Jobs section from Farriz. Released the notebook and next/css/ to tony-claude. Thanks for the second test pass; the clipped label is in your phone pass, the text findings are mine.
