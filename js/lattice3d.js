@@ -159,7 +159,7 @@
       return { lock: v('--lock', '#1f45d6'), brk: v('--break', '#d9401e'), ink: v('--ink', '#111318'), ink2: v('--ink-2', '#5b6170'),
         ink3: v('--ink-3', '#8a90a0'), line: v('--line', '#e3e6ee'), ok: v('--ok', '#12804b'), bad: v('--bad', '#c62828') };
     }
-    let C = null;
+    let C = null, monoFam = '';
 
     function project(p) {
       const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
@@ -180,7 +180,8 @@
       ctx.lineTo(b.x - h * Math.cos(ang + 0.4), b.y - h * Math.sin(ang + 0.4));
       ctx.closePath(); ctx.fill();
       if (label) {
-        ctx.font = `600 ${Math.max(12, Math.round(W / 46))}px ${getComputedStyle(el).getPropertyValue('--mono') || 'ui-monospace, monospace'}`;
+        if (!monoFam) monoFam = getComputedStyle(el).getPropertyValue('--mono') || 'ui-monospace, monospace';
+        ctx.font = `600 ${Math.max(12, Math.round(W / 46))}px ${monoFam}`;
         ctx.fillText(label, b.x + 7, b.y - 7);
       }
     }
@@ -231,8 +232,9 @@
 
     function resize() {
       const rect = canvas.getBoundingClientRect();
-      dpr = Math.min(root.devicePixelRatio || 1, 2);
       W = rect.width; H = rect.height || rect.width;
+      dpr = Math.min(root.devicePixelRatio || 1, 2);
+      if (W * H * dpr * dpr > 2.4e6) dpr = Math.max(1, Math.sqrt(2.4e6 / (W * H)));
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       C = null; draw();
     }
