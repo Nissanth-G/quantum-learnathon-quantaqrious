@@ -273,8 +273,9 @@
   function openLock() {
     if (!S.fac || !S.fac.ok || S.opened) return Promise.resolve(false);
     S.opened = true;
-    renderTexts();
+    // Say "opened" only once the shackle is visibly up, not before.
     return UI.tween({ ms: 900, ease: UI.ease.inOut, update: (t) => { A.openT = t; cv.drawNow(); } })
+      .then(() => { renderTexts(); })
       .then(() => UI.tween({ ms: 1100, ease: UI.ease.linear, update: (t) => { A.flipT = t; cv.drawNow(); } }))
       .then(() => true);
   }
@@ -410,7 +411,7 @@
 
     // shackle: lifts, then swings about the right leg
     const lift = s * 0.2 * UI.ease.out(clamp(openT / 0.55, 0, 1));
-    const rot = 0.5 * UI.ease.inOut(clamp((openT - 0.4) / 0.6, 0, 1));
+    const rot = 0.7 * UI.ease.inOut(clamp((openT - 0.4) / 0.6, 0, 1));
     const px = cx + shW / 2, py = bodyTop + th - lift;
     ctx.save();
     ctx.translate(px, py);
@@ -744,8 +745,9 @@
       const tw = clamp(Math.min(w * 0.08, (H - y) * 0.14), 22, 44);
       const pg = short ? 12 : 18;
       const room = H - y - (tw * 1.15 + pg + 22);
-      const s = clamp(room / 1.3, 30, Math.min(w * 0.34, 180));
-      const bottom = drawLock(ctx, cx, y, s, A.openT, lockLabel());
+      // leave headroom so the lifted shackle never covers the gcd lines
+      const s = clamp(room / 1.5, 30, Math.min(w * 0.34, 180));
+      const bottom = drawLock(ctx, cx, y + s * 0.2, s, A.openT, lockLabel());
       drawPin(ctx, cx, bottom + pg, tw, A.flipT);
     },
 
@@ -886,7 +888,7 @@
         more('What exactly is drawn?', '<p>QFT stands for quantum Fourier transform. It does not try every answer; it makes waves interfere. The inputs <span class="num">x = 0, r, 2r, …</span> share one output. For each reading <span class="num">y</span>, arrow <span class="num">j</span> is turned by <span class="num">2π·x·y/Q</span>, and the red arrow is their sum. The chance of reading <span class="num">y</span> grows with the square of its length.</p>')) +
 
       step('measure', 4, 'Measure',
-        '<p>Reading the machine gives one number, almost always on a spike. Each reading can land on a different spike.</p>' +
+        '<p>Reading the machine gives one number, which usually lands on or next to a spike. Each reading can land on a different spike.</p>' +
         '<p class="a1-result a1-res-measure" aria-live="polite"></p>' +
         '<div class="actions"><button type="button" class="btn break a1-measure">Measure</button></div>' +
         '<p class="small a1-hist"></p>' +
