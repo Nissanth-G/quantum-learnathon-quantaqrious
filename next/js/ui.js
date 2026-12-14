@@ -1,5 +1,5 @@
 /*
- * ui.js — shared building blocks for the redesign (global window.UI).
+ * ui.js: shared helpers, exposed as window.UI.
  * Plain script, no build step. Load after the maths (shor.js, lwe.js) and
  * before act1.js / act2.js / main.js.
  *
@@ -214,7 +214,7 @@
       const pw = w - p.l - p.r, ph = h - p.t - p.b;
       const yMax = o.yMax || Math.max(1e-9, ...o.values, ...shown) * 1.08;
       const ink3 = css('--ink-3'), line = css('--line'), ink = css('--ink');
-      // gridlines: 3 recessive hairlines
+      // 3 faint gridlines
       ctx.font = '12px ' + css('--body');
       ctx.textBaseline = 'middle';
       for (let k = 0; k <= 2; k++) {

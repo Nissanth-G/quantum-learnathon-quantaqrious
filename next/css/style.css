@@ -1,9 +1,5 @@
-/* ============================================================
-   Break It, Then Lock It — design system (redesign)
-   One white ground, black ink, one accent per act:
-     --break (vermilion) for Act 1, --lock (cobalt) for Act 2.
-   Type: Space Grotesk (headings), Inter (body), JetBrains Mono (numbers).
-   ============================================================ */
+/* style.css: shared styles. White page, black text, one accent per act
+   (--break red for Act 1, --lock blue for Act 2). Fonts: Space Grotesk, Inter, JetBrains Mono. */
 :root {
   color-scheme: light;
   --bg: #ffffff;
@@ -46,13 +42,13 @@ p { margin: 0 0 1em; max-width: 60ch; }
 .break { color: var(--break); }
 .lock { color: var(--lock); }
 
-/* ---------- layout ---------- */
+/* --- layout --- */
 .wrap { max-width: 1240px; margin-inline: auto; padding-inline: max(5vw, 16px); }
 .band { padding-block: clamp(56px, 9vw, 128px); }
 .band.zone { background: var(--zone); }
 .rule { border: 0; border-top: 1px solid var(--line); margin: 0; }
 
-/* ---------- top bar ---------- */
+/* --- top bar --- */
 .topbar { position: sticky; top: 0; z-index: 50; height: var(--nav-h); background: #ffffff; border-bottom: 1px solid var(--line); }
 .topbar .wrap { height: 100%; display: flex; align-items: center; gap: 24px; }
 .brand { font-family: var(--head); font-weight: 600; text-decoration: none; letter-spacing: -0.01em; white-space: nowrap; }
@@ -66,7 +62,7 @@ p { margin: 0 0 1em; max-width: 60ch; }
 @media (max-width: 640px) { .topnav .opt { display: none; } .topnav { gap: 16px; } }
 @media (max-width: 480px) { body { font-size: 17px; } .topbar .wrap { gap: 12px; } .brand { font-size: 15px; } .topnav { gap: 12px; font-size: 14px; overflow: visible; } }
 
-/* ---------- buttons & controls ---------- */
+/* --- buttons & controls --- */
 .btn { font: 600 15px/1 var(--body); display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--ink); background: var(--ink); color: #fff; cursor: pointer; text-decoration: none; transition: transform .15s var(--ease), background .2s, opacity .2s; }
 .btn:hover { transform: translateY(-1px); }
 .btn:active { transform: translateY(0); }
@@ -112,12 +108,12 @@ details.more > div { font-size: 16px; color: var(--ink-2); padding: 4px 0 4px 24
 .status-ok { color: var(--ok); } .status-ok::before { content: "✓"; }
 .status-bad { color: var(--bad); } .status-bad::before { content: "✕"; }
 
-/* ---------- act header ---------- */
+/* --- act header --- */
 .act-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: clamp(24px, 4vw, 48px); }
 .act-head .kicker { font: 600 15px/1 var(--head); display: flex; align-items: center; gap: 10px; }
 .act-head .kicker::before { content: ""; width: 28px; height: 3px; border-radius: 2px; background: currentColor; }
 
-/* ---------- scrollytelling ---------- */
+/* --- scrollytelling --- */
 /* <div class="scrolly"><div class="scrolly-vis"><div class="stage">...</div></div><div class="scrolly-steps"><section class="step">...</section></div></div> */
 .scrolly { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: start; }
 .scrolly-vis { position: sticky; top: calc(var(--nav-h) + 20px); height: calc(100vh - var(--nav-h) - 40px); min-height: 420px; max-height: 760px; }
@@ -150,19 +146,19 @@ details.more > div { font-size: 16px; color: var(--ink-2); padding: 4px 0 4px 24
   .topnav a { padding-block: 12px; }
 }
 
-/* ---------- tooltip for charts ---------- */
+/* --- tooltip for charts --- */
 .tip { position: absolute; pointer-events: none; z-index: 10; background: var(--ink); color: #fff; font: 500 12.5px/1.35 var(--body); padding: 7px 10px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, calc(-100% - 10px)); opacity: 0; transition: opacity .12s; }
 .tip.on { opacity: 1; }
 .tip b { font-family: var(--mono); font-weight: 600; }
 
-/* ---------- tables ---------- */
+/* --- tables --- */
 .tbl-wrap { overflow-x: auto; margin: 12px 0; }
 table { border-collapse: collapse; font-size: 14.5px; width: 100%; }
 th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { font-weight: 600; font-size: 13px; color: var(--ink-2); }
 td.n, th.n { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
 
-/* ---------- footer ---------- */
+/* --- footer --- */
 footer { border-top: 1px solid var(--line); padding-block: 40px; font-size: 14.5px; color: var(--ink-2); }
 footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; }
 footer nav { display: flex; flex-wrap: wrap; gap: 18px; }

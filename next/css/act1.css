@@ -1,14 +1,10 @@
-/* act1.css — Act 1 "Break it". Everything is scoped under .act1.
-   The design system (style.css) does most of the work; this only adds
-   the two stacked canvases on the stage, the caption strip and the
-   big result lines in the steps. */
+/* act1.css: Act 1 only (everything under .act1). Stage canvases, caption strip, big result lines. */
 
 .act1 .act-head .kicker { color: var(--break); }
 .act1 .act-head .link { padding-top: 4px; font-size: 15px; }
 
-/* The stage: two canvases (spike chart underneath, scene on top) fill the
-   panel ABOVE a caption strip. The caption has its own space, so it can
-   never sit on top of the lock, the PIN tiles or any chart marks. */
+/* two stacked canvases (spike chart under, scene on top) sit above the caption,
+   so the caption gets its own space and never covers the lock or the bars */
 .act1 .a1-stage { --a1-cap-h: 46px; }
 .act1 .a1-stage canvas { top: 0; bottom: auto; height: calc(100% - var(--a1-cap-h)); }
 .act1 .a1-stage canvas.a1-main { pointer-events: none; z-index: 2; }

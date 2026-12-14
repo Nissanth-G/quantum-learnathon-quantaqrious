@@ -1,20 +1,7 @@
 /*
- * act1.js — Act 1 "Break it" (redesign).
- * Renders a scrollytelling sequence into #act1-root:
- *   a sticky stage on the left (ONE canvas that changes scene per step,
- *   cross-fading between scenes) and short steps on the right.
- *
- * Scenes / steps:
- *   lock      the toy RSA padlock and the encrypted PIN
- *   seq       a^x mod N, drawn in, with repeats shaded every r
- *   waves     the QFT as interference: arrows chained tip to tail
- *   measure   the spike chart (UI.bars, on an overlay canvas) + falling dot
- *   fraction  y/Q -> continued-fraction convergents -> r
- *   open      the gcd lines, the padlock opens, the PIN flips
- *   scale     logical qubits for real RSA vs. today's machines (log scale)
- *
- * All maths comes from ../js/shor.js (global Shor). Helpers from js/ui.js (global UI).
- * Exposes window.Act1 = { state, autoplay } for tests.
+ * act1.js: Act 1 "Break it". One sticky canvas on the left that switches scene
+ * per step: lock, seq, waves, measure, fraction, open, scale.
+ * Maths is in ../js/shor.js (Shor), helpers in ui.js (UI). window.Act1 is for the tests.
  */
 (function () {
   'use strict';
@@ -22,9 +9,7 @@
   const Shor = window.Shor;
   const UI = window.UI;
 
-  /* ------------------------------------------------------------------ */
-  /* Constants                                                           */
-  /* ------------------------------------------------------------------ */
+  // ---- constants ----
 
   // Toy moduli and the primes used to MAKE each key (the attacker never reads these).
   const MODULI = { 15: [3, 5], 21: [3, 7], 35: [5, 7] };
@@ -38,9 +23,7 @@
   const GIDNEY_EKERA_2019 = 2e7; // about 20 million noisy qubits for RSA-2048
   const FADE_MS = 250;           // scene cross-fade: short, so two scenes never linger together
 
-  /* ------------------------------------------------------------------ */
-  /* State                                                               */
-  /* ------------------------------------------------------------------ */
+  // ---- state ----
 
   const S = {
     N: 15, keys: null, pin: [], cipher: [],    // the lock
@@ -64,9 +47,7 @@
   let busy = false;        // autoplay running
   let wavesStarted = false;
 
-  /* ------------------------------------------------------------------ */
-  /* Small helpers                                                       */
-  /* ------------------------------------------------------------------ */
+  // ---- small helpers ----
 
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const fmt = (n) => UI.fmt(n);
@@ -80,7 +61,7 @@
     };
   }
 
-  // Mix two hex colours (t = 0 gives c1). Used for subtle shading of the lock.
+  // Mix two hex colours (t = 0 gives c1). Used for shading the lock.
   function mixHex(c1, c2, t) {
     const p = (c) => { let h = c.replace('#', ''); if (h.length === 3) h = h.split('').map((x) => x + x).join(''); const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
     if (!/^#/.test(c1) || !/^#/.test(c2)) return c1;
@@ -159,9 +140,7 @@
     ctx.fill();
   }
 
-  /* ------------------------------------------------------------------ */
-  /* State changes                                                       */
-  /* ------------------------------------------------------------------ */
+  // ---- state changes ----
 
   // A random 4-digit PIN from digits whose ciphertext differs from the digit
   // (0, 1 and some others encrypt to themselves, which would look like a leak).
@@ -247,9 +226,7 @@
     return Shor.goodBases(N).filter((b) => Shor.factors(b, N, Shor.period(b, N)).ok);
   }
 
-  /* ------------------------------------------------------------------ */
-  /* Actions                                                             */
-  /* ------------------------------------------------------------------ */
+  // ---- actions ----
 
   // Measure once: sample y (or use the y given), drop a dot onto its bar, mark it.
   function measure(given) {
@@ -307,9 +284,7 @@
     return Math.floor(S.wavePos) + UI.ease.inOut(f);
   }
 
-  /* ------------------------------------------------------------------ */
-  /* Scenes                                                              */
-  /* ------------------------------------------------------------------ */
+  // ---- scenes ----
 
   // Run a tween under a key; starting a new one with the same key silences the old one
   // (so quick scrolling never leaves two tweens fighting over one value).
@@ -395,7 +370,7 @@
     LA = 1;
   }
 
-  /* ---------- the padlock (shared by "lock" and "open") ---------- */
+  // ---- the padlock (shared by "lock" and "open") ----
   // Draws a padlock with its body top-left anchored so the whole lock
   // (shackle + body) starts at `top`. Returns the y of the body's bottom.
   function drawLock(ctx, cx, top, s, openT, label) {
@@ -403,7 +378,6 @@
     const bodyTop = top + shH + th / 2;
     const bodyX = cx - bodyW / 2;
 
-    // soft floor shadow
     const sh = ctx.createRadialGradient(cx, bodyTop + bodyH + 6, 2, cx, bodyTop + bodyH + 6, bodyW * 0.6);
     sh.addColorStop(0, 'rgba(17,19,24,0.16)'); sh.addColorStop(1, 'rgba(17,19,24,0)');
     ctx.fillStyle = sh;
@@ -428,7 +402,7 @@
     ctx.stroke();
     ctx.restore();
 
-    // body with gentle vertical shading
+    // body, slightly shaded top to bottom
     const bg = ctx.createLinearGradient(0, bodyTop, 0, bodyTop + bodyH);
     bg.addColorStop(0, mixHex(C.brk, '#ffffff', 0.12));
     bg.addColorStop(0.55, C.brk);
@@ -807,7 +781,7 @@
     text(ctx, den, cx, top + fs * 2.45, { size: fs, weight: 600, fam: 'mono', color, align: 'center' });
   }
 
-  /* ---------- the spike chart (UI.bars on an overlay canvas) ---------- */
+  // ---- the spike chart (UI.bars on an overlay canvas) ----
   const BAR_PAD = { l: 44, r: 16, t: 58, b: 46 };
   function yMaxOf() { return Math.max(...S.qft.probs) * 1.15; }
   function barGeom(w, h, y) {
@@ -851,9 +825,7 @@
     run('logical', 500, UI.ease.out, (t) => { A.logical = from + (to - from) * t; });
   }
 
-  /* ------------------------------------------------------------------ */
-  /* DOM                                                                 */
-  /* ------------------------------------------------------------------ */
+  // ---- dom ----
 
   function build(root) {
     root.innerHTML =
@@ -1006,9 +978,7 @@
     scrolly.activate(name);
   }
 
-  /* ------------------------------------------------------------------ */
-  /* Autoplay: N = 15, a = 7, measure until useful, open the lock         */
-  /* ------------------------------------------------------------------ */
+  // ---- autoplay: N = 15, a = 7, measure until we get a useful y, open the lock ----
 
   async function autoplay(opts) {
     if (busy) return false;
@@ -1044,9 +1014,7 @@
     }
   }
 
-  /* ------------------------------------------------------------------ */
-  /* Init                                                                */
-  /* ------------------------------------------------------------------ */
+  // ---- init ----
 
   function init() {
     const root = document.getElementById('act1-root');

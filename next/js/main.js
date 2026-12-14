@@ -1,14 +1,11 @@
-/*
- * main.js — page shell: scroll progress, nav state, Mosca calculator,
- * quiz, glossary filter. Plain IIFE, no globals.
- */
+// main.js: scroll bar, nav highlight, Mosca calculator, quiz, glossary filter.
 (function () {
   'use strict';
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-  /* ---------- scroll progress ---------- */
+  // ---- scroll progress bar ----
   function initProgress() {
     var bar = $('#progress');
     if (!bar) return;
@@ -27,7 +24,7 @@
     update();
   }
 
-  /* ---------- nav: mark the section in view ---------- */
+  // ---- nav: highlight the section in view ----
   function initNav() {
     var links = $$('.topnav a[href^="#"]');
     var map = {};
@@ -54,7 +51,7 @@
     }
   }
 
-  /* ---------- Mosca calculator ---------- */
+  // ---- Mosca calculator ----
   function initMosca() {
     var sx = $('#sl-x'), sy = $('#sl-y'), sz = $('#sl-z');
     if (!sx || !sy || !sz) return;
@@ -75,7 +72,7 @@
       span = Math.ceil((span * 1.1) / 10) * 10;
       function frac(v) { return (v / span).toFixed(4); }
 
-      // bars and marker span the full track and move by transform only
+      // bars span the full track and only move with transform (cheaper than changing width)
       var over = X + Y - Z;
       barY.style.transform = 'scaleX(' + frac(Y) + ')';
       barX.style.transform = 'translateX(' + (Y / span * 100).toFixed(3) + '%) scaleX(' + frac(X) + ')';
@@ -101,7 +98,7 @@
     update();
   }
 
-  /* ---------- Quiz: one question at a time ---------- */
+  // ---- quiz (one question at a time) ----
   var QUIZ = [
     {
       q: "What does Shor's algorithm use the quantum computer to find?",
@@ -171,7 +168,7 @@
     render();
   }
 
-  /* ---------- Glossary filter ---------- */
+  // ---- glossary filter ----
   function initGlossary() {
     var input = $('#gloss-filter'), list = $('#gloss-list'), empty = $('#gloss-empty');
     if (!input || !list) return;
@@ -188,7 +185,7 @@
     });
   }
 
-  /* ---------- key-size bars grow when seen ---------- */
+  // ---- key-size bars grow when they scroll into view ----
   function initSizes() {
     var el = $('#sizes');
     if (!el) return;
