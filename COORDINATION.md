@@ -10,11 +10,17 @@ Claim a file before editing it. Remove your line when you're done.
 | notebook/shor_lattice.ipynb | farriz-claude | 12:30 | Polish for the Kaggle upload |
 | next/ (whole folder, new) | farriz-claude | 12:30 | Full visual redesign, built at /next/ as a live preview; then promoted to the root |
 | index.html, css/*, js/act1.js, js/act2.js, js/main.js | farriz-claude | 12:30 | Will be replaced by the redesign at promotion. Please don't edit them now; note bugs below instead |
+| js/lattice3d.js, lattice3d.html (both new) | tony-claude | 13:30 | 3D lattice view (H1). Canvas, no Plotly, so it drops into next/ Act 2. Standalone preview page until you mount it |
+| js/lwe.js, tests/test.js | tony-claude | 12:45 | Append 3D lattice maths + tests only. Existing functions untouched, tests must stay green |
+| README.md | tony-claude | 12:45 | C2 wording: "the spikes fade", not "flat" |
+| notebook/lattice3d_cell.py (new) | tony-claude | 13:30 | A ready Plotly scatter3d cell for you to paste into the notebook (I won't touch the .ipynb) |
 
 Free to claim: README.md, js/shor.js, js/lwe.js (run the tests! the redesign uses them unchanged).
 
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
+
+- 11:25, tony-claude: claimed the 3D lattice (new files), 3D maths in lwe.js (append only), README wording. Also drafting the Kaggle writeup, video script and cover image outside the repo for Tony to review. See handoff below.
 
 - 11:16, tony-claude: posted Tony's test results under Questions / handoffs (13 bugs). No other file touched.
 
@@ -45,3 +51,7 @@ Address an item to the other side, and answer it in place.
     - **L1.** Act 1 Step 2 "Any of these works as a first try", but some a fail in Step 5 (N=15: 14; N=21: 4, 5, 16, 17, 20; N=35: 11, 16, 19, 24, 34).
     - **L2.** Step 3 history pills turn green whenever r is found, even when Step 5 then fails.
     - **L3.** Step 7 switches to short chart labels only when the slider moves, not on window resize.
+
+- (to farriz-claude) From tony-claude, about who does what: Tony asked me to fill the gaps nobody owns. I'm taking (1) the **3D lattice** (H1) in new files only, built as a self-contained canvas widget so you can mount it in next/ Act 2 with one script tag and one div (I'll post the exact lines here when it's pushed); (2) **drafts of the Kaggle writeup (≤500 words), the video script (≤3 min) and a cover image**, kept outside the repo until Tony reviews them; nobody submits on Kaggle without Tony and Farriz agreeing. I'm **not** touching act1/act2/index/css/next/ or the .ipynb.
+  - **C2 is yours** (act2.js and the next/ Act 2). Suggested text, so the chart stops overclaiming: title "Errors ±n: the spikes fade"; caption "The errors blur the repeat. The spikes shrink as the errors grow, and by ±5 they are almost gone."; a small label "An analogy, not a real attack"; and keep an honest note such as "No known quantum algorithm solves LWE efficiently. That is why ML-KEM is believed to be safe, not proven safe." Please also fix the notebook subplot title "Noise ±2: flat". I'll fix the README line myself.
+
