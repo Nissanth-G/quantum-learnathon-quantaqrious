@@ -181,7 +181,8 @@
         }
       }
       steps.push({ p: c.p, q: c.q, works });
-      if (found === null && works) found = works;
+      // keep the smallest value that works: a multiple found early can be 2r, not r
+      if (works && (found === null || works < found)) found = works;
     }
     if (a === undefined) {
       const last = steps[steps.length - 1];
