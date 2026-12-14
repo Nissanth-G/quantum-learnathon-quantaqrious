@@ -9,14 +9,12 @@ Click the preview above to open the live explainer at [https://farrizjoy.github.
 > **Accuracy note:** RSA is not broken today. Every probability chart in this project is computed exactly from `js/shor.js` and `js/lwe.js`, with no faked curves. We explain QFT period finding using wave interference. We describe ML-KEM (NIST FIPS 203, August 2024) as believed to be quantum-resistant, because no known quantum algorithm solves LWE efficiently.
 
 
-**Watch the video:** [on YouTube](https://youtu.be/WsooE6rqpXM) (file: [media/lattice-video.mp4](media/lattice-video.mp4))
+## Links
 
-## Submission checklist (Farriz)
-
-- [x] Upload media/lattice-video.mp4 to YouTube (https://youtu.be/WsooE6rqpXM) and paste the link into the Video field.
-- [ ] Make the Kaggle notebook public.
-- [ ] Attach the cover, media/cover.png.
-- [ ] Press Submit.
+- **Live demo:** https://farrizjoy.github.io/QuantaQrious/
+- **Video:** https://youtu.be/WsooE6rqpXM
+- **Kaggle notebook:** https://www.kaggle.com/code/farrizj/lattice-shor-vs-lattice-cryptography (source: [notebook/shor_lattice.ipynb](notebook/shor_lattice.ipynb))
+- **Bonus, factory digital twin:** https://farrizjoy.github.io/QuantaQrious/next/factory/
 
 ---
 
@@ -105,9 +103,13 @@ This runs 29 unit tests. They cover Shor period finding, exact QFT probabilities
 | `js/shor.js`, `js/lwe.js` | Pure maths modules (globals `Shor` and `LWE`; also work with Node `require`) |
 | `js/lattice3d.js`, `lattice3d.html` | Interactive 3D lattice canvas widget (on the main site and standalone at `lattice3d.html`) |
 | `notebook/shor_lattice.ipynb` | Companion Kaggle notebook with Plotly 2D/3D visuals and Qiskit verification |
-| `assets/cover.png`, `assets/og.png` | Kaggle cover (`560×280`) and Open Graph share image (`1200×630`) |
+| `media/` | Kaggle cover (`media/cover.png`, 560×280), the video and the factory preview picture |
+| `assets/og.png` | Share image (`1200×630`) used by the page's preview tags |
+| `next/factory/`, `cloud/`, `docs/factory-optimization.md` | Bonus: the Intrino factory digital twin, its cloud renderer and its write-up |
+| `docs/writeup.md` | Kaggle writeup |
+| `stable/` | Fall-back copy of the first version of the site |
 | `tests/test.js` | Automated maths test suite (`29` tests) |
-| `next/` | Preview copy of the redesign (live edits go to the root files) |
+| `next/` | Copy of the redesigned site, also the home of the factory twin |
 
 ---
 

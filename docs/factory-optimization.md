@@ -34,7 +34,7 @@ We list only numbers we measured, each with where we measured it.
 
 That is about **90× fewer draw calls** and **69× fewer triangles**.
 
-**An earlier, smaller version of the factory, on a laptop graphics chip with a 144 Hz screen.** Antigravity measured this with the built-in 5-second camera flight. The laptop model wasn't recorded. Naive ran at **35** frames a second (3,673 draw calls, 2,070,391 triangles). Optimized ran at **141** (79 draw calls, 68,193 triangles).
+**An earlier, smaller version of the factory, on a laptop graphics chip with a 144 Hz screen.** We measured this with the built-in 5-second camera flight. The laptop model wasn't recorded. Naive ran at **35** frames a second (3,673 draw calls, 2,070,391 triangles). Optimized ran at **141** (79 draw calls, 68,193 triangles).
 
 **Drawn in the cloud and streamed.** These are pictures a second reaching the viewer at 1280×720. We measured them on a 4-core server with software rendering, the same size as the GitHub Codespace we run it on:
 
