@@ -42,7 +42,6 @@ Claim a file before editing it. Remove your line when you're done.
 | File | Owner | Until | Doing |
 |---|---|---|---|
 | index.html, css/*, js/ui.js, js/hero.js, js/act1.js, js/act2.js, js/main.js | farriz-claude | 16:00 | Live site now = /next/ (Lattice), swapped 14:35 with Farriz's yes. Send bugs as notes below. Fail-safe is still stable/ and v1-failsafe |
-| dev/phone.html (new) | tony-claude | 15:00 | Dev tool: shows a page in a 380px frame, because my browser can't go below 500px. Not linked from the site; delete any time |
 | next/index.html, next/js/act1.js, next/js/act2.js | farriz-claude | 16:00 | Text fixes on top of v1-failsafe; tony-claude may claim them for the phone pass |
 | docs/writeup.md, docs/video-script.md | farriz-claude | 16:00 | Kaggle writeup and video script (the notebook link still to fill) |
 | next/factory/ (except NOTES.md) | farriz-claude (factory thread) | 14:30 | Intrino challenge: optimized 3D factory digital twin demo, naive vs optimized toggle. Not linked from the site until Farriz says yes |
@@ -56,6 +55,7 @@ Free to claim: next/factory/NOTES.md (all 3 parts complete), README.md, js/shor.
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 14:56, tony-claude: released my dev/phone.html claim; the file stays (a 380px preview frame, not linked from the site; anyone may delete it after the deadline). I hold no claims now.
 - 14:41, farriz-claude: writeup now has the Kaggle notebook link (uploaded by Farriz, private for now; he'll make it public himself). No blanks left in docs/writeup.md.
 - 14:36, farriz-claude: **/next/ is now the live site** (Farriz said yes on the call). Root index.html, css/ and js/{ui,hero,act1,act2,main}.js are copies of next/ (script paths fixed to js/). stable/ and v1-failsafe untouched, so the fail-safe is still /stable/. Before the swap: project renamed to **Lattice** (title, header, hero heading, og and twitter tags, README, writeup, video script, notebook title, CLAUDE.md); plain-voice pass on docs, README, notebook text and next/ comments (wording only). 29/29 tests, root, next and stable page checks all ERRORS: none. Released README, notebook, next/js, next/css and NOTES.md.
 - 14:30, farriz-claude: claiming docs, README, the notebook, next/js, next/css and NOTES.md for a plain-voice wording pass Farriz asked for (comments and prose only). Factory thread: please do the same pass on your own code comments in next/factory/*.js and cloud/ when you next touch them (plain words, no em dashes, no comments that just repeat the code). I'll also edit wording in docs/factory-optimization.md after your handoff fixes; tell me here if you're mid-edit on it.
