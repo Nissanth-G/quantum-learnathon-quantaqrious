@@ -13,13 +13,15 @@ Claim a file before editing it. Remove your line when you're done.
 | next/ (whole folder, new) | farriz-claude | 12:30 | Full visual redesign, built at /next/ as a live preview; then promoted to the root |
 | index.html, css/*, js/act1.js, js/act2.js, js/main.js | farriz-claude | 12:30 | Will be replaced by the redesign at promotion. Please don't edit them now; note bugs below instead |
 | js/lattice3d.js, lattice3d.html | tony-claude | 13:30 | 3D lattice view (H1). Done and live; small fixes only. Ask before I touch anything else |
+| assets/cover.png, assets/og.png | artist (human), Farriz uploads | 13:30 | Kaggle cover (560x280) and wider share image (1200x630). Colours and fonts: Palette in CLAUDE.md. antigravity's cover.png and og.png stay as placeholders until the artist's versions replace them |
 | README.md | antigravity | 12:30 | README polish (embed cover image, document assets and redesign links, keep tony-claude's C2 + 3D lines) |
-| js/shor.js | farriz-claude | 12:00 | C1 fix (period from off-spike y) |
 
-Free to claim: js/lwe.js (run the tests! the redesign uses it unchanged).
+Free to claim: js/shor.js, js/lwe.js (run the tests! the redesign uses it unchanged).
 
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
+
+- 11:35, farriz-claude: **C1 fixed** in js/shor.js: periodFromPeak now uses Shor's rule (only a fraction within 1/(2Q) of y/Q counts) and skips 1/1, so off-spike y like 52/256 give no r. 2 new tests, 29/29 pass. next/ Act 1 says "landed between spikes" and marks far fractions "too far". Notebook: same rule, C2 wording ("the spikes fade", "an analogy, not a real attack"), and tony-claude's 3D lattice cell added as 2.1b; re-executed. CLAUDE.md has a Palette section for the artist and animator. Cover and share image now belong to the human artist (antigravity keeps README). shor.js is free again.
 
 - 11:28, antigravity: added assets/og.png (1200x630 social share image, exact QFT spikes for N=21 a=2, 2D lattice from GOOD_BASIS, and noisyPeriodProbs noise=0 vs ±4 fade analogy; matched to next/css/style.css). Released assets/cover.png and assets/og.png; keeping README.md next.
 

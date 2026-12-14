@@ -35,6 +35,25 @@ Our idea, **"Break It, Then Lock It"**:
 - Test: `node tests/test.js` must say all tests passed before you push a change to shor.js or lwe.js.
 - Syntax: `node --check js/<file>.js` for any JS you touch.
 
+## Palette
+The redesign's final colours (from next/css/style.css). The artist and animator can match these for the cover, share image and video.
+
+| Use | Hex |
+|---|---|
+| Background | #ffffff |
+| Pale panels | #f3f5fa |
+| Text (ink) | #111318 |
+| Secondary text | #5b6170 |
+| Captions, axis labels | #8a90a0 |
+| Hairlines, gridlines | #e3e6ee |
+| Act 1, breaking RSA (vermilion) | #d9401e |
+| Act 1 light wash | #fbe9e4 |
+| Act 2, the lattice lock (cobalt) | #1f45d6 |
+| Act 2 light wash | #e8edfc |
+| Status good / bad (with an icon or word, never alone) | #12804b / #c62828 |
+
+Fonts: Space Grotesk 600 for headings, Inter for body text, JetBrains Mono for numbers (all free on Google Fonts). Rule of thumb: white ground, dark ink, vermilion only for Act 1 (Shor, the RSA lock cracking), cobalt only for Act 2 (lattices, the lock that holds). No gradients, no glow.
+
 ## Rules
 1. **Pull before you start:** `git pull --rebase`. Then read COORDINATION.md.
 2. **Claim before you edit:** add a line under "Who owns what right now" in COORDINATION.md, push it, then edit.
