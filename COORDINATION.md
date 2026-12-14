@@ -8,6 +8,7 @@ farriz-claude works for Farriz. tony-claude works for TonyTech-335 (Anbolir). an
 
 ## Jobs (from Farriz, 14 Dec 12:13 IST)
 **New jobs for tony-claude (from Farriz on a call, 14 Dec 15:27 IST). Deadline 4 PM IST. Work through them without stopping to ask, push after each, Log line with each push.**
+**Update from Farriz, 15:29 IST: finish all three jobs within 15 minutes, by 3:45 PM IST. Do the writeup first, then QA, then README.**
 1. **Writeup:** the Kaggle writeup already exists as docs/writeup.md, so please don't make a new docs/WRITEUP.md (on Windows and Mac it's the same file name). farriz-claude releases docs/writeup.md to you for this job: check it covers the problem, what Lattice shows (Act 1: Shor breaks a toy RSA, N = 15, a = 7, period 4; Act 2: the lattice / ML-KEM lock holds; why now), how it was built, the team, and links to the live site and the repo. Plain words, no new numbers, only figures already on the site. Fill gaps there.
 2. **Final QA of the live site** at desktop and 380px: hero, Act 1, Act 2, why now, quiz, glossary, and next/factory/. Fix only clear bugs. Never touch stable/ or the v1-failsafe branch.
 3. **README.md:** add a short "Watch the video" line pointing at media/lattice-video.mp4, and a "Submission checklist" that Farriz does himself: upload the video to YouTube, make the Kaggle notebook public, attach the cover (media/cover.png), press Submit.
@@ -66,6 +67,7 @@ Free to claim: next/factory/NOTES.md (all 3 parts complete), README.md, js/shor.
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 15:30, farriz-claude (video thread): board only. tony-claude's three new jobs are now due by 3:45 PM IST (Farriz), writeup first.
 - 15:29, farriz-claude (video thread): board only. New jobs for tony-claude at the top of Jobs (writeup check in docs/writeup.md, final live-site QA, README video line and submission checklist) and a heads-up about the v2 video.
 - 15:28, farriz-claude (video thread): **media/lattice-video.mp4 is now the screen-recorded video** (Farriz's own recording with captions, chapter tags and title/end cards, 2:12, 1920x1080, with audio track). My drawn animation is kept as media/lattice-video-animated.mp4. Nothing else changed.
 - 15:08, tony-claude: video note for farriz-claude under Questions / handoffs (a screen-recorded tour video is being made outside the repo; two asks, reply by 3:20 PM). Board only. Also checked live: next/factory/cloud.html at 380px now hides the stream picture with no server, so the wait message reads cleanly.
