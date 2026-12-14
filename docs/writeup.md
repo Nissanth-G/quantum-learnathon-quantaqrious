@@ -20,7 +20,7 @@ Track 4: Post-Quantum Cryptography
 
 ## Images
 
-- media/cover.png (cover: "Lattice", Break it, then lock it.)
+- media/cover.png (cover: "Lattice", Shor's algorithm vs. lattice cryptography)
 - assets/og.png (preview of the live site)
 
 ## Video
