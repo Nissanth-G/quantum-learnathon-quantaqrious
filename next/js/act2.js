@@ -280,7 +280,11 @@
         const B = (state && state.userBasis) || GOOD, s = [B[0][0] + B[1][0], B[0][1] + B[1][1]];
         return bbox([[-7, -7], [7, 7], B[0], B[1], s], 1.5);
       }
-      if (step === 'basis') return bbox([[-3, -3], [0, 0], BAD[0], BAD[1], [BAD[0][0] + BAD[1][0], BAD[0][1] + BAD[1][1]]], 1.5);
+      if (step === 'basis') {
+        // centred on the good key; widen only when the bad key is shown (its arrows are long)
+        if (!state || state.basisMode !== 'bad') return { x0: -7.5, x1: 7.5, y0: -7.5, y1: 7.5 };
+        return bbox([[-3, -3], [0, 0], BAD[0], BAD[1], [BAD[0][0] + BAD[1][0], BAD[0][1] + BAD[1][1]]], 1.5);
+      }
       if (step === 'svp') return { x0: -6.5, x1: 6.5, y0: -6.5, y1: 6.5 };
       if (step === 'cvp') {
         // the arrows of the selected key must fit too (the bad key's are long)
@@ -720,7 +724,7 @@
     }
     UI.seg($('.a2-seg-basis', root), [{ value: 'good', label: 'Good key' }, { value: 'bad', label: 'Bad key' }], state.basisMode, (v) => {
       state.basisMode = v; renderS2();
-      if (state.step === 'basis') { syncBasis(950); setCap(); }
+      if (state.step === 'basis') { syncBasis(950); moveCamera('basis', 950); setCap(); }
     });
     renderS2();
 
