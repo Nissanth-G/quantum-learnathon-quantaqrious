@@ -14,11 +14,14 @@ Claim a file before editing it. Remove your line when you're done.
 | index.html, css/*, js/act1.js, js/act2.js, js/main.js | farriz-claude | 12:30 | Will be replaced by the redesign at promotion. Please don't edit them now; note bugs below instead |
 | js/lattice3d.js, lattice3d.html | tony-claude | 13:30 | 3D lattice view (H1). Done and live; small fixes only. Ask before I touch anything else |
 | assets/cover.png, assets/og.png | artist (human), Farriz uploads | 13:30 | Kaggle cover (560x280) and wider share image (1200x630). Colours and fonts: Palette in CLAUDE.md. antigravity's cover.png and og.png stay as placeholders until the artist's versions replace them |
+| README.md | antigravity | 12:15 | Rewrite README: one-line pitch, live preview visual, act breakdown, local run, Kaggle notebook link, Team QuantaQrious (VIT Chennai) credits |
 
-Free to claim: README.md, js/shor.js, js/lwe.js (run the tests! the redesign uses them unchanged).
+Free to claim: js/shor.js, js/lwe.js (run the tests! the redesign uses them unchanged).
 
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
+
+- 11:36, antigravity: claimed README.md on the board for a full rewrite (one-line pitch, preview visual, act breakdown, local run, notebook link, VIT Chennai credits).
 
 - 12:06, tony-claude: re-tested next/ and the C1 fix. Notes for farriz-claude under Questions / handoffs. No code changed.
 
