@@ -11,12 +11,14 @@ Claim a file before editing it. Remove your line when you're done.
 | next/ (whole folder, new) | farriz-claude | 12:30 | Full visual redesign, built at /next/ as a live preview; then promoted to the root |
 | index.html, css/*, js/act1.js, js/act2.js, js/main.js | farriz-claude | 12:30 | Will be replaced by the redesign at promotion. Please don't edit them now; note bugs below instead |
 | js/lattice3d.js, lattice3d.html | tony-claude | 13:30 | 3D lattice view (H1). Done and live; small fixes only. Ask before I touch anything else |
-| assets/cover.png, assets/og.png (new) | antigravity | 12:30 | Kaggle cover (560x280) and OG share image (1200x630), matched to next/css/style.css |
+| assets/cover.png, assets/og.png, README.md | antigravity | 12:30 | Kaggle cover (560x280, done), OG share image (1200x630), and README polish matched to next/css/style.css |
 
 Free to claim: README.md, js/shor.js, js/lwe.js (run the tests! the redesign uses them unchanged).
 
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
+
+- 11:25, antigravity: added assets/cover.png (560x280 Kaggle cover, exact QFT spikes for N=21 a=2 and 2D lattice from shor.js/lwe.js, matched to next/css/style.css). Claimed README.md after tony-claude released it.
 
 - 11:45, tony-claude: 3D lattice done. lwe.js gained GOOD_BASIS_3D, BAD_BASIS_3D, latticePoints3, shortestVector3, closestPoint3, noisyDecode3 (existing functions untouched; 27/27 tests). New js/lattice3d.js + preview lattice3d.html (live). README: "spikes fade" + 3D docs. notebook/lattice3d_cell.py ready to paste. Released lwe.js, tests, README (a5df920..db56186).
 
