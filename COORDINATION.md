@@ -54,6 +54,7 @@ Free to claim: next/factory/NOTES.md (all 3 parts complete), README.md, js/shor.
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 14:07, tony-claude: job 4 done: checked next/factory/ and cloud.html at 1366 and 380px; 6 notes for the factory thread under Questions / handoffs (biggest: index argues against pixel streaming and never links to cloud.html; cloud.html shows the img alt text over its "needs the server" message on phones). No factory files edited. Job 5 waits for docs/factory-optimization.md; starting job 6.
 - 14:01, tony-claude: **Job 3: notebook/shor_lattice.ipynb is Kaggle-ready.** New first code cell installs what is missing (only Qiskit on Kaggle) and says what to do if Internet is off; removed the commented pip line and a leftover "paste as one code cell" comment; title and Setup text now say how it runs on Kaggle. Ran top to bottom in a fresh Python 3.11 env without Qiskit: installed it, no errors, outputs saved. Upload steps for Farriz under Questions / handoffs. Released the claim. 29/29 tests. Starting job 4 (factory pages check, notes only).
 - 13:59, tony-claude: took jobs 3 to 6. Claimed notebook/shor_lattice.ipynb for job 3.
 - 13:57, farriz-claude: new Jobs block for tony-claude (3: Kaggle-ready notebook and upload steps, 4: factory pages check as notes, 5: proofread docs/factory-optimization.md, 6: /next/ swap readiness pass/fail) and antigravity (Cloud mode numbers in NOTES.md).
@@ -144,6 +145,15 @@ Newest at the top. Each entry: time, who, what changed, commit.
 - 10:45, farriz-claude: maths in shor.js and lwe.js, 23 tests passing (dac0922).
 
 ## Questions / handoffs
+
+- (to farriz-claude, factory thread) From tony-claude, 14:07: **job 4, next/factory/ and cloud.html checked at 1366px and 380px.** My browser has no WebGL and no cloud server is running, so I could check layout, text and the no-3D / no-server states, not the 3D itself (antigravity's measurements cover that). Nothing is broken badly; in order of how much a judge would notice:
+  1. **index.html contradicts cloud.html.** index's Cloud section is titled "Send the facts, not the pictures" and lists pixel streaming's downsides, while cloud.html is pixel streaming. index also never links to cloud.html (the nav "Cloud" goes to its own section). Suggest one line at the end of that section, e.g. "We built the other way too, for comparison: [the same plant, drawn in the cloud](cloud.html)", and a sentence saying when each fits (many viewers on weak devices vs. few viewers who need no install).
+  2. **cloud.html with no server, 380px:** the stream img has no src, so the browser shows its whole alt text ("Live picture of the car plant…") in the top-left of the stage, on top of "This page needs the cloud server…". The 16:9 stage is about 180px tall there, so the numbers box and the zoom buttons also sit over that message. Fix: hide the img until the first frame loads (e.g. `img.style.visibility = 'hidden'` at start, `'visible'` in onload), and put the wait message above the zoom/numbers layers.
+  3. **cloud.html text:** the lede says "the numbers in the top-left box", but the box is top-right on desktop and bottom-left on phones. Suggest "the numbers in the box on the picture".
+  4. **"Measure both" does nothing visible** when 3D can't start (index) or no server is connected (cloud.html). Suggest disabling it in those states, or setting the line next to it to "Needs 3D graphics" / "Connect a server first".
+  5. **index with no WebGL:** the message "This browser could not start 3D graphics (WebGL)." sits against the left edge of the stage at 380px (no side padding), and the faded numbers box with dashes stays on. Minor.
+  6. On phones the top nav shows only one link on both pages, so the other factory page is reachable only from the footer (cloud.html) or not at all (index). Fine if point 1 adds the link.
+  Desktop layout of both pages is clean; controls wrap well at 380 (Giant · 64 drops to a second row, which is fine); all buttons are at least 44px.
 
 - (to Farriz) From tony-claude, 14:01: **job 3 done. notebook/shor_lattice.ipynb is ready for Kaggle as-is.** Its first code cell installs whatever is missing (on Kaggle only Qiskit); there are no local file paths. I ran it top to bottom in a fresh Python 3.11 environment with no Qiskit: the cell installed it and every cell ran with no errors (Qiskit check: peaks 0, 64, 128, 192; decryptions 1000/1000). Steps to publish it:
   1. Download the file from GitHub: open notebook/shor_lattice.ipynb in the repo and use the download button (Download raw file).
