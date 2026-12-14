@@ -587,6 +587,7 @@ function hud(now, idle) {
   const fps = S.stat.frames / (el / 1000);
   if (idle || S.stat.frames === 0) { $('hud-fps').textContent = 'idle'; $('hud-ms').textContent = '0 ms'; }
   else { $('hud-fps').textContent = fmt(fps); $('hud-ms').textContent = `${(S.stat.cpu / S.stat.frames).toFixed(1)} ms`; }
+  S.shown = { fps: idle || !S.stat.frames ? 0 : fps, ms: S.stat.frames ? S.stat.cpu / S.stat.frames : 0 };
   $('hud-calls').textContent = fmt(S.stat.calls); $('hud-tris').textContent = fmt(S.stat.tris);
   if (sc) $('hud-objs').textContent = fmt(sc.userData.objects);
   if (S.sel && S.feed) showCard();
@@ -704,3 +705,24 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) wake
 segSet('feed', S.feed ? 'on' : 'off');
 setSize(8);
 if (/[?&]debug\b/.test(location.search)) window.__twin = { S, camera, controls, THREE, renderer };
+
+// ---------- cloud mode: this page runs on a server (cloud/server.js), which streams the frames to viewers ----------
+if (/[?&]cloud\b/.test(location.search)) {
+  document.body.classList.add('cloud');
+  $('hud-mode').dataset.cloud = '1';
+  window.__cloud = {
+    ready: () => !!S.scenes[S.mode],
+    set(k, v) {
+      if (S.bench) return;
+      if (k === 'mode' && (v === 'naive' || v === 'opt')) setMode(v);
+      else if (k === 'size' && ['4', '8', '16'].includes(v)) setSize(+v);
+      else if (k === 'feed') { S.feed = v === 'on'; segSet('feed', S.feed ? 'on' : 'off'); wake(); }
+    },
+    bench() { if (!S.bench) $('bench').click(); },
+    active(on) { S.onScreen = on; if (on) wake(); },
+    stats() {
+      const sh = S.shown || { fps: 0, ms: 0 };
+      return { mode: S.mode, lines: S.lines, feed: S.feed, fps: Math.round(sh.fps), ms: +sh.ms.toFixed(1), calls: S.stat.calls, tris: S.stat.tris, objects: S.scenes[S.mode] ? S.scenes[S.mode].userData.objects : 0, busy: !$('busy').hidden, selected: S.sel ? S.sel.title : null, benching: !!S.bench, bench: window.__bench || null, benchSum: $('bench-sum').textContent };
+    },
+  };
+}

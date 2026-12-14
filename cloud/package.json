@@ -1,0 +1,11 @@
+{
+  "name": "factory-cloud-renderer",
+  "private": true,
+  "description": "Draws the QuantaQrious car-plant twin on a server and streams it to viewers as images.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": {
+    "playwright": "1.66.0",
+    "ws": "8.23.2"
+  }
+}

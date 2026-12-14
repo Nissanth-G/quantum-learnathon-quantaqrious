@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The factory, drawn in the cloud · QuantaQrious</title>
+  <meta name="description" content="Intrino's challenge, cloud version: a server draws the whole car plant and streams it to you. Your phone or laptop draws nothing in 3D.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M10 14V10a6 6 0 0 1 12 0v4' fill='none' stroke='%231f45d6' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='6' y='14' width='20' height='15' rx='3' fill='%23d9401e'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500;600&amp;family=Space+Grotesk:wght@600&amp;display=swap">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="factory.css">
+  <style>
+    .c-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; background: var(--panel, #f3f5fa); border: 1px solid var(--line, #e3e6ee); border-radius: 14px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .c-stage img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; -webkit-user-drag: none; }
+    .c-stage img:active { cursor: grabbing; }
+    .c-wait { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--ink-2, #5b6170); font: 500 15px/1.5 Inter, sans-serif; }
+    .c-wait[hidden] { display: none; }
+    .c-net { position: absolute; right: 12px; top: 12px; background: rgba(255,255,255,.94); border: 1px solid var(--line, #e3e6ee); border-radius: 12px; padding: 10px 12px; font: 500 12px/1.45 Inter, sans-serif; color: var(--ink-2, #5b6170); pointer-events: none; min-width: 168px; }
+    .c-net b { font: 600 12px/1.45 "JetBrains Mono", monospace; color: var(--ink, #111318); float: right; margin-left: 12px; }
+    .c-net .c-you { color: var(--ok, #12804b); margin-top: 4px; }
+    .c-net .c-head { font: 600 13px/1 "Space Grotesk", sans-serif; color: var(--lock, #1f45d6); margin-bottom: 6px; }
+    .c-zoom { position: absolute; right: 12px; bottom: 12px; display: grid; gap: 6px; }
+    .c-zoom button { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line, #e3e6ee); background: #fff; font: 600 20px/1 Inter, sans-serif; color: var(--ink, #111318); cursor: pointer; }
+    .c-server { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .c-server[hidden] { display: none; }
+    .c-server input { flex: 1 1 260px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line, #e3e6ee); border-radius: 10px; font: 400 15px Inter, sans-serif; }
+    @media (max-width: 640px) { .c-net { right: auto; left: 6px; top: auto; bottom: 6px; min-width: 0; padding: 6px 8px; font-size: 11px; } .c-net .c-hide, .c-net .c-head { display: none; } .c-zoom { right: 6px; bottom: 6px; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="../">Break it, <b>then</b> <i>lock it</i></a>
+      <nav class="topnav" aria-label="Sections">
+        <a href="./" class="opt">Drawn on your device</a>
+        <a href="#twin">Drawn in the cloud</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="band f-intro">
+      <div class="wrap">
+        <div class="act-head">
+          <p class="kicker">Sponsor challenge · Intrino · cloud version</p>
+          <h1 class="f-h1">The factory, drawn in the cloud.</h1>
+          <p class="lede">A server draws the whole car plant and sends you pictures, like a video call. Your phone or laptop does no 3D work at all: it shows the pictures and sends your taps, drags and zooms back. Everything you see, including the numbers in the top-left box, is worked out on the server.</p>
+          <p class="small f-note">Layout inspired by publicly published car-plant layouts. All names and numbers are simulated.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="twin" class="band f-twin" aria-labelledby="twin-h">
+      <div class="wrap">
+        <h2 id="twin-h" class="sr">The factory stream</h2>
+        <div class="f-bar">
+          <div>
+            <p class="seg-label">How the server draws it</p>
+            <div class="seg" id="mode" role="group" aria-label="How the server draws it">
+              <button type="button" data-v="naive" aria-pressed="false">Naive</button>
+              <button type="button" data-v="opt" aria-pressed="true">Optimized</button>
+            </div>
+          </div>
+          <div>
+            <p class="seg-label">Factory size</p>
+            <div class="seg" id="size" role="group" aria-label="Factory size">
+              <button type="button" data-v="4" aria-pressed="false">4 lines</button>
+              <button type="button" data-v="8" aria-pressed="true">8 lines</button>
+              <button type="button" data-v="16" aria-pressed="false">16 lines</button>
+            </div>
+          </div>
+          <div>
+            <p class="seg-label">Live feed</p>
+            <div class="seg" id="feed" role="group" aria-label="Live feed">
+              <button type="button" data-v="on" aria-pressed="true">Moving</button>
+              <button type="button" data-v="off" aria-pressed="false">Paused</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="c-stage" id="stage">
+          <img id="view" alt="Live picture of the car plant, drawn on the server. Drag to look around, scroll or pinch to zoom, tap anything to inspect it.">
+          <div class="c-net" id="net" aria-live="off">
+            <div class="c-head">Cloud stream</div>
+            <div>Pictures a second <b id="n-fps">–</b></div>
+            <div class="c-hide">Size of each picture <b id="n-kb">–</b></div>
+            <div class="c-hide">Data to you <b id="n-mbit">–</b></div>
+            <div>Round trip <b id="n-rtt">–</b></div>
+            <div class="c-you">3D work on your device: none</div>
+          </div>
+          <div class="c-zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button></div>
+          <div class="c-wait" id="wait">Connecting to the cloud server…</div>
+        </div>
+        <div class="f-under"><div class="actions">
+          <button type="button" class="btn lock" id="bench">Measure both on the server</button>
+          <span class="small" id="bench-out">Flies the same 5-second path in each mode, on the server.</span>
+        </div></div>
+        <div class="c-server" id="server-box" hidden>
+          <input id="server-url" type="url" placeholder="Paste the server link, for example https://name-7860.app.github.dev" aria-label="Cloud server link">
+          <button type="button" class="btn lock" id="server-go">Connect</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>QuantaQrious · Quantum-Learn-A-Thon 2026 · Built for Intrino's sponsor challenge</span>
+      <nav><a href="./">The same plant, drawn on your device</a><a href="https://github.com/farrizjoy/QuantaQrious" target="_blank" rel="noopener">GitHub</a></nav>
+    </div>
+  </footer>
+
+  <script>
+  // The viewer: shows pictures from the server and sends input back. No 3D code runs here.
+  (function () {
+    const $ = (id) => document.getElementById(id);
+    const img = $('view'), stage = $('stage'), wait = $('wait');
+    const params = new URLSearchParams(location.search);
+    // which server: ?server=…, else the one that served this page (unless this page is on GitHub Pages)
+    let base = params.get('server') || localStorage.getItem('factoryServer') || '';
+    if (!base && !/github\.io$/.test(location.hostname)) base = location.origin;
+    if (!base) { $('server-box').hidden = false; wait.textContent = 'This page needs the cloud server. Start it, then paste its link below.'; }
+    $('server-go').addEventListener('click', () => { const v = $('server-url').value.trim(); if (/^https?:\/\//.test(v)) { localStorage.setItem('factoryServer', v); location.search = '?server=' + encodeURIComponent(v); } });
+
+    let ws = null, frameUrl = null, decoding = false, nextBlob = null, got = 0, retry = 0;
+    function show(blob) {
+      if (decoding) { nextBlob = blob; return; } // drop frames rather than fall behind
+      decoding = true;
+      const url = URL.createObjectURL(blob);
+      img.onload = () => { if (frameUrl) URL.revokeObjectURL(frameUrl); frameUrl = url; decoding = false; wait.hidden = true; if (nextBlob) { const b = nextBlob; nextBlob = null; show(b); } };
+      img.onerror = () => { URL.revokeObjectURL(url); decoding = false; };
+      img.src = url;
+    }
+    function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+    function setSeg(id, v) { document.querySelectorAll('#' + id + ' button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(v)))); }
+    function connect() {
+      if (!base) return;
+      const u = new URL(base); u.protocol = u.protocol === 'https:' ? 'wss:' : 'ws:'; u.pathname = '/stream'; u.search = '';
+      ws = new WebSocket(u.href); ws.binaryType = 'blob';
+      ws.onopen = () => { retry = 0; wait.textContent = 'Connected. The server is drawing the first picture…'; };
+      ws.onmessage = (e) => {
+        if (typeof e.data !== 'string') { got++; show(e.data); return; }
+        const m = JSON.parse(e.data);
+        if (m.t === 'pong') $('n-rtt').textContent = Math.round(performance.now() - m.c) + ' ms';
+        if (m.t === 'hello' && !m.ready) wait.textContent = 'The server is building the factory. This takes a few seconds…';
+        if (m.t === 'stats') {
+          $('n-fps').textContent = m.streamFps; $('n-kb').textContent = m.kbPerFrame + ' KB'; $('n-mbit').textContent = m.mbit + ' Mbit/s';
+          const p = m.page;
+          if (p) {
+            setSeg('mode', p.mode); setSeg('size', p.lines); setSeg('feed', p.feed ? 'on' : 'off');
+            $('bench').disabled = p.benching;
+            if (p.benching) $('bench-out').textContent = 'Measuring on the server…';
+            else if (p.benchSum) $('bench-out').textContent = p.benchSum + (p.bench ? ' ' + p.bench.map((r) => (r.mode === 'naive' ? 'Naive' : 'Optimized') + ': ' + Math.round(r.fps) + ' fps on the server').join(', ') + '.' : '');
+          }
+        }
+      };
+      ws.onclose = () => { wait.hidden = false; wait.textContent = 'Lost the cloud server. Trying again…'; setTimeout(connect, Math.min(10000, 1000 * 2 ** retry++)); };
+    }
+    setInterval(() => send({ t: 'ping', c: performance.now() }), 2000);
+
+    // input: positions are sent as 0..1 of the picture, so any screen size works
+    const pos = (e) => { const r = img.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; };
+    const pointers = new Map(); let pinch = 0, lastMove = 0;
+    img.addEventListener('contextmenu', (e) => e.preventDefault());
+    img.addEventListener('pointerdown', (e) => {
+      img.setPointerCapture(e.pointerId); pointers.set(e.pointerId, e);
+      if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); send({ t: 'pu', ...pos(e), b: 0 }); return; }
+      if (pointers.size === 1) send({ t: 'pd', ...pos(e), b: e.button === 2 ? 2 : 0 });
+    });
+    img.addEventListener('pointermove', (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, e);
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+        if (Math.abs(d - pinch) > 8) { send({ t: 'wh', x: 0.5, y: 0.5, dy: (pinch - d) * 3 }); pinch = d; }
+        return;
+      }
+      const now = performance.now(); if (now - lastMove < 30) return; lastMove = now; // about 30 updates a second
+      send({ t: 'pm', ...pos(e) });
+    });
+    const end = (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      const was = pointers.size; pointers.delete(e.pointerId);
+      if (was === 1) send({ t: 'pu', ...pos(e), b: e.button === 2 ? 2 : 0 });
+    };
+    img.addEventListener('pointerup', end); img.addEventListener('pointercancel', end);
+    stage.addEventListener('wheel', (e) => { e.preventDefault(); send({ t: 'wh', ...pos(e), dy: e.deltaY }); }, { passive: false });
+    $('zin').addEventListener('click', () => send({ t: 'wh', x: 0.5, y: 0.5, dy: -300 }));
+    $('zout').addEventListener('click', () => send({ t: 'wh', x: 0.5, y: 0.5, dy: 300 }));
+    for (const k of ['mode', 'size', 'feed']) document.querySelectorAll('#' + k + ' button').forEach((b) => b.addEventListener('click', () => { setSeg(k, b.dataset.v); send({ t: 'set', k, v: b.dataset.v }); }));
+    $('bench').addEventListener('click', () => send({ t: 'bench' }));
+    connect();
+  })();
+  </script>
+</body>
+</html>

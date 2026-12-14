@@ -68,3 +68,8 @@
 }
 .f-busy[hidden], .f-card[hidden] { display: none; }
 .f-note { margin-top: 12px; max-width: 62ch; }
+
+/* cloud mode: the server's headless browser shows only the 3D stage, full frame */
+body.cloud { overflow: hidden; }
+body.cloud .f-stage { position: fixed; inset: 0; height: 100vh; min-height: 0; margin: 0; border-radius: 0; border: 0; z-index: 50; }
+body.cloud .f-stage .cap { display: none; }
