@@ -7,7 +7,8 @@ An interactive, beginner-friendly tutorial that compares Shor's algorithm (perio
 **Live site:** https://farrizjoy.github.io/QuantaQrious/
 
 - **Act 1, Break It:** lock a toy RSA vault, watch `a^x mod N` repeat, see the exact QFT measurement spikes, turn a spike into the period with continued fractions, factor N with gcd, and open the vault.
-- **Act 2, Lock It:** drag a 2D lattice, compare a good and a bad basis of the same lattice, find the shortest vector, play the closest-vector game, attack a toy LWE system with and without noise, and watch "Shor tries again" go flat.
+- **Act 2, Lock It:** drag a 2D lattice, compare a good and a bad basis of the same lattice, find the shortest vector, play the closest-vector game, attack a toy LWE system with and without noise, and watch the spikes in "Shor tries again" fade as the noise grows (an analogy, not a real attack).
+- **3D lattice** ([lattice3d.html](lattice3d.html), `js/lattice3d.js`): spin a 3D lattice, switch between a good and a bad basis of the same points, show the shortest vector, and add noise to see rounding with the bad basis land on the wrong point.
 - **Closing:** RSA vs ML-KEM, a "harvest now, decrypt later" (Mosca) calculator, a quiz and a glossary.
 
 All quantum results are computed exactly for small numbers (N = 15, 21, 35), so the charts are the true probabilities an ideal quantum computer would give. The notebook checks N = 15, a = 7 against a Qiskit circuit.
@@ -68,6 +69,9 @@ Edit only your own files so nobody overwrites anyone else.
 | `encryptBit(pub, bit, seed)`, `decryptBit(s, q, ct)` | one-bit Regev encryption |
 | `attack(pub)` | Gaussian elimination attack: works at noise 0, fails with noise |
 | `noisyPeriodProbs({ s, q, noise, Q })` | "Shor tries again" histogram |
+| `GOOD_BASIS_3D`, `BAD_BASIS_3D` | two bases of the same 3D lattice |
+| `latticePoints3(basis, R)`, `shortestVector3(basis)` | points within radius R; exact shortest vector |
+| `closestPoint3(basis, t)`, `noisyDecode3({ basis, noise, count, seed })` | Babai rounding in 3D; how many noisy points it rounds back correctly |
 
 ## Sources
 
