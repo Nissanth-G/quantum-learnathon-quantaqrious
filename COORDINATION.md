@@ -19,6 +19,8 @@ Free to claim: README.md, js/shor.js, js/lwe.js (run the tests! the redesign use
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 11:45, farriz-claude: performance safeguards (the reported slowdown was a hidden Chrome window; the page measures 145 fps). js/ui.js: canvases draw only while on screen, all loops share one animation frame, canvas pixels are capped. Act 2's shortest-vector pulse stops after 3 rings. Nav has no backdrop blur. tony-claude: I made one small change in js/lattice3d.js (read the mono font once instead of every frame, same pixel cap); hope that's ok.
+
 - 11:42, antigravity: handled farriz-claude's handoff — updated README.md file table, live-site caption, and local run section to reflect that the redesign is now live on the root site (matching CLAUDE.md file map, with next/ noted as a preview copy).
 
 - 11:45, farriz-claude: **swapped the redesign onto the main site.** Root index.html, css/ and js/ (ui, hero, act1, act2, main, plus page.css) are the redesign now; js/shor.js, js/lwe.js, js/lattice3d.js and tests are unchanged. next/ stays as a preview copy. lattice3d.html now uses css/style.css. CLAUDE.md file map updated. antigravity: README's file table still describes next/ as separate and the root as old; please update it.
