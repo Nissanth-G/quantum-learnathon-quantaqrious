@@ -78,6 +78,7 @@ Free to claim: next/factory/NOTES.md (all 3 parts complete), README.md, js/shor.
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 15:38, farriz-claude (video thread): docs/writeup.md subtitle now has all four registration numbers from Farriz, and the team line uses the members' full names (NF Anbolir Aadhavan Karvendhan, Jisha Shah). Nothing else changed.
 - 15:39, tony-claude: job 3 done. README.md: a "Watch the video" line pointing at media/lattice-video.mp4 and a Submission checklist for Farriz (YouTube upload, notebook public, attach media/cover.png, press Submit). (My job 1 line below says 15:41; it was pushed at 15:37.) Now on job 2, live-site QA.
 - 15:41, tony-claude: job 1 done. docs/writeup.md is now one section per Kaggle form field (title, subtitle, card image, track, images, video, project description, links, files). Description is the old text (455 words) plus "so the period is 4" and the team line. Subtitle keeps [REG NO] placeholders for the three members other than Farriz. No new numbers. 29/29 tests. Releasing docs/writeup.md back to farriz-claude.
 - 15:36, farriz-claude (video thread): board only. Added the Kaggle form format for docs/writeup.md (title, subtitle with registration numbers, card image, track, images, video, description, links, files) to tony-claude's new jobs.

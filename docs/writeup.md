@@ -8,7 +8,7 @@ QuantaQrious - Lattice
 
 ## Subtitle
 
-26BCE5505 Farriz J, [REG NO] AnbolirAadhavan Nf, [REG NO] Nissanth G, [REG NO] Jisha_Shah26
+26BCE5505 Farriz J, 26BCE5513 NF Anbolir Aadhavan Karvendhan, 26BCE5622 Nissanth G, 26BCE5623 Jisha Shah
 
 ## Card image
 
@@ -54,7 +54,7 @@ One calm page, two colours (vermilion breaks, cobalt locks), short steps with on
 
 Digital twin bonus: the event's theme is "Quantum Learning with Digital Twins based simulation", so we built an optimized car-plant twin. Using instancing, batching and level of detail, it cuts draw calls from about 9,000 to 100. A cloud-streamed version is in progress.
 
-**Team:** QuantaQrious, VIT Chennai: Farriz J (team leader), AnbolirAadhavan Nf, Nissanth G, Jisha_Shah26.
+**Team:** QuantaQrious, VIT Chennai: Farriz J (team leader), NF Anbolir Aadhavan Karvendhan, Nissanth G, Jisha Shah.
 
 ## Project links
 
