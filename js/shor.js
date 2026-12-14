@@ -171,6 +171,7 @@
     const steps = [];
     let found = null;
     for (const c of cs) {
+      if (c.p === 0) continue; // 0/1 says nothing about r, skip it
       if (c.q >= N || c.q === 0) break;
       let works = null;
       if (a !== undefined) {

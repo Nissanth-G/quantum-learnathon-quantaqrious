@@ -169,7 +169,7 @@
   function buildSkeleton() {
     root.innerHTML = '' +
       '<div class="a1-intro">' +
-      '  <p>RSA keeps most of the internet safe. Its secret is one hard puzzle: <strong>split a big number N into its two prime factors</strong>. ' +
+      '  <p>RSA has protected much of the internet for decades. Its secret is one hard puzzle: <strong>split a big number N into its two prime factors</strong>. ' +
       '  Here you will break a tiny RSA vault the way a quantum computer would, step by step.</p>' +
       '  <div class="controls a1-intro-controls">' +
       '    <button type="button" class="btn btn-primary" id="a1-autoplay" aria-label="Auto-play steps 2 to 6 with N = 15 and a = 7">&#9654; Auto-play the attack (N = 15, a = 7)</button>' +
@@ -198,13 +198,13 @@
         '<div class="controls a1-pills" id="a1-a-pills" role="group" aria-label="Choose a guess a"></div>' +
         '<div class="chart a1-chart" id="a1-seq-chart" role="img" aria-label="Bar chart of a to the power x mod N, which repeats"></div>' +
         '<p class="callout" id="a1-seq-text">Pick a value of a above.</p>',
-        'the repeat length r is the key that unlocks the factors. Finding r is the hard part for a normal computer when N is huge.') +
+        'the repeat length r is the key that unlocks the factors (Step 5).') +
 
       stepCard(3, 'The quantum step: find r with interference',
         '<div class="a1-reg mono" id="a1-reg"></div>' +
-        '<p>The quantum computer puts every x into one register at once, computes a<sup>x</sup> mod N, and then we look at the answer register. ' +
+        '<p>The quantum computer prepares the x register in a <strong>superposition</strong> of every x (a weighted mix, not many separate tries), computes a<sup>x</sup> mod N into a second register, and then we measure that answer register. ' +
         'What remains in the x register are only the x values that give that same answer, and they are <strong>evenly spaced r apart</strong>.</p>' +
-        '<p>The <strong>quantum Fourier transform (QFT)</strong> turns that spacing into a pattern. Each x acts like a wave. The waves line up (add together) only at y values near multiples of Q/r, and cancel out everywhere else. So a measurement almost always lands on a spike.</p>' +
+        '<p>The <strong>quantum Fourier transform (QFT)</strong> turns that spacing into a pattern. Each x acts like a wave. The waves line up (add together) only at y values near multiples of Q/r, and cancel out everywhere else. So a measurement usually lands on a spike. One measurement gives one number, never all of them.</p>' +
         '<div class="chart a1-chart" id="a1-qft-chart" role="img" aria-label="Bar chart of measurement probabilities after the quantum Fourier transform, showing evenly spaced spikes"></div>' +
         '<div class="controls">' +
         '  <button type="button" class="btn btn-primary" id="a1-measure" aria-label="Run the quantum computer once and measure y">Measure</button>' +
@@ -408,7 +408,7 @@
   function renderStep3() {
     var t = theme();
     var reg = Shor.registerSize(S.N);
-    $('a1-reg').innerHTML = 'Counting register: <strong>t = ' + reg.t + ' qubits</strong>, so it holds Q = 2<sup>' + reg.t + '</sup> = <strong>' + fmt(reg.Q) + '</strong> values of x at once ' +
+    $('a1-reg').innerHTML = 'Counting register: <strong>t = ' + reg.t + ' qubits</strong>, so it can hold a superposition of Q = 2<sup>' + reg.t + '</sup> = <strong>' + fmt(reg.Q) + '</strong> values of x ' +
       '<span class="a1-small">(we pick Q at least N<sup>2</sup> = ' + fmt(S.N * S.N) + ' so the spikes come out sharp).</span>';
 
     if (!S.qft) {
@@ -479,7 +479,7 @@
       var val = Shor.modPow(S.a, s.q, S.N);
       var res;
       if (s.works === s.q) res = '<span class="ok-text">&#10003; works: r = ' + s.q + '</span>';
-      else if (s.works) res = '<span class="ok-text">&#10003; q too small, but its multiple ' + s.works + ' works</span>';
+      else if (s.works) res = '<span class="ok-text">&#10003; q itself fails, but its small multiple ' + s.works + ' works</span>';
       else res = '<span class="bad-text">&#10007; no</span>';
       html += '<tr><td class="mono">' + s.p + '/' + s.q + '</td><td class="mono">' + (s.p / s.q).toFixed(4) + '</td>' +
         '<td class="mono">' + S.a + '<sup>' + s.q + '</sup> mod ' + S.N + ' = ' + val + '</td><td>' + res + '</td></tr>';

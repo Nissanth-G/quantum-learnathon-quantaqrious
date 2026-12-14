@@ -313,7 +313,7 @@
       btnBad.setAttribute('aria-pressed', which === 'bad');
       const tag = which === 'good' ? '<span class="ok-text">good basis</span>' : '<span class="bad-text">bad basis</span>';
       info.innerHTML = tag + ': b₁ = ' + fmtVec(B[0]) + ', b₂ = ' + fmtVec(B[1]) +
-        '<br>Arrow lengths: <b>' + fmtNum(len(B[0])) + '</b> and <b>' + fmtNum(len(B[1])) + '</b>' +
+        '<br>Arrow lengths: <b>' + len(B[0]).toFixed(2) + '</b> and <b>' + len(B[1]).toFixed(2) + '</b>' +
         ' · tile area: <b>' + Math.abs(det2(B)) + '</b> (the same for both, because the dots are the same)';
       view.draw();
     }
@@ -628,7 +628,6 @@
   function template() {
     return '' +
     '<header class="a2-intro">' +
-      '<h2>Act 2 · Lock It</h2>' +
       '<p>Shor’s algorithm breaks RSA because RSA hides a <em>repeating pattern</em>, and a quantum computer is great at finding repeats. ' +
       'The new standard, <b>ML-KEM</b> (formerly Kyber), hides its secret in a <b>lattice</b> instead, and adds a little <b>noise</b>. ' +
       'Six small steps show why that noise is so hard to see through.</p>' +
@@ -671,7 +670,7 @@
         '<button class="btn btn-primary" id="a2-s3-find">Find the shortest vector</button></div>' +
       '<div class="a2-canvas-wrap"><canvas id="a2-c3" role="img" aria-label="Lattice with the shortest vector highlighted in green after searching"></canvas></div>' +
       '<p class="a2-readout" id="a2-s3-out" aria-live="polite"></p>' +
-      '<p>In 2D this is easy: a 200-year-old trick (reduction) swaps long arrows for short ones. ' +
+      '<p>In 2D this is easy: a 200-year-old trick (Lagrange–Gauss reduction) swaps long arrows for short ones. ' +
       'But Kyber’s lattices have <b>hundreds of dimensions</b>. There, the best known algorithms, <b>classical or quantum</b>, take exponential time. ' +
       'Drag the slider to feel how fast the search grows.</p>' +
       '<div class="a2-slider"><label for="a2-s3-dim">Dimension</label>' +
@@ -728,7 +727,7 @@
       '<p class="a2-readout" id="a2-s5-enc" aria-live="polite"></p>' +
       '<div id="a2-s5-dec" aria-live="polite"></div>' +
       '<p class="a2-readout" id="a2-s5-trials" aria-live="polite"></p>' +
-      '<p class="note">Try the slider: at 0 the attack wins. At 1 or more it fails. Now press <b>Test 200 bits</b> at each noise level: the errors eat into the safety margin. ' +
+      '<p class="note">Try the slider: at 0 the attack wins. At 1 or more it almost always fails. Now press <b>Test 200 bits</b> at each noise level: the errors eat into the safety margin. ' +
       'At ±5 they already reach most of the way to the limit, and a bit more noise (or more rows added up) would make the owner decrypt wrong too. ' +
       'That is why Kyber chooses its noise carefully: big enough to hide the secret, small enough to decrypt.</p>' +
       why('Without errors this is school algebra. A tiny ±1 error turns it into a problem nobody, classical or quantum, knows how to solve fast at real sizes.') +
