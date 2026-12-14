@@ -30,4 +30,4 @@ RSA, the lock on most of today's internet, rests on one fact: multiplying two pr
 
 One calm page, two colours (vermilion breaks, cobalt locks), short steps with one result each, reduced-motion support, and a phone layout.
 
-**Digital twin bonus.** For the event's theme, "Quantum Learning with Digital Twins based simulation", we built a factory twin demo that renders on the viewer's GPU and streams only small state updates, cutting draw calls from about 3,700 to under 100 in our test.
+**Digital twin bonus.** For the event's theme, "Quantum Learning with Digital Twins based simulation", we built an optimized car-plant twin (instancing, batching, level of detail) that cuts draw calls from about 9,000 to 100. A cloud-streamed version is in progress.
