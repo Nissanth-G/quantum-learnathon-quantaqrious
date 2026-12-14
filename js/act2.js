@@ -388,22 +388,26 @@
   /* ---------------- Step 4: Closest Vector game ---------------- */
   function step4() {
     let which = 'good';
-    let target = null, babai = null, exact = null;
+    // every dropped target, with the rounding guess of BOTH bases and the true answer
+    let targets = [];
     const score = { good: { right: 0, total: 0 }, bad: { right: 0, total: 0 } };
     const basis = () => (which === 'good' ? LWE.GOOD_BASIS : LWE.BAD_BASIS);
     const box = { xmin: -10, xmax: 10, ymin: -10, ymax: 10 };
     const view = new LatticeView($('#a2-c4'), {
       box, getBasis: basis, maxWidth: 480, showCell: false,
       onDraw: (ctx, v, C) => {
-        if (!target) return;
-        const right = babai.dist <= exact.dist + 1e-9;
-        v.line(target, exact.point, C.ok, 2.5);
-        v.dot(exact.point, 9, null, C.ok);
-        if (!right) {
-          v.line(target, babai.point, C.danger, 2, [6, 5]);
-          v.dot(babai.point, 7, withAlpha(C.danger, 0.6), C.danger);
-        }
-        v.dot(target, 6, C.warn, null);
+        // draw every target; misses are judged for the basis shown right now
+        targets.forEach((t, i) => {
+          const last = i === targets.length - 1;
+          const guess = t[which];
+          v.line(t.p, t.exact.point, withAlpha(C.ok, last ? 1 : 0.55), last ? 2.5 : 1.5);
+          v.dot(t.exact.point, last ? 9 : 6, null, C.ok);
+          if (!guess.right) {
+            v.line(t.p, guess.point, withAlpha(C.danger, last ? 1 : 0.7), last ? 2 : 1.5, [6, 5]);
+            v.dot(guess.point, last ? 7 : 5, withAlpha(C.danger, 0.5), C.danger);
+          }
+          v.dot(t.p, last ? 6 : 4, C.warn, null);
+        });
       },
     });
     state.views.step4 = view;
@@ -418,20 +422,32 @@
         '<span class="pill a2-pill-bad">bad basis right ' + b.right + '/' + b.total + ' (' + pct(b) + ')</span>';
     }
 
-    /** Drop a target at p, ask both methods, keep score. */
+    /** Drop a target at p. Round it with BOTH bases, compare with the true answer, keep score. */
     function drop(p, quiet) {
-      target = [+p[0].toFixed(2), +p[1].toFixed(2)];
-      babai = LWE.closestPoint(basis(), target);   // fast rounding guess, uses the basis we hold
-      exact = LWE.exactClosest(basis(), target);   // true answer (cheap in 2D only)
-      const right = babai.dist <= exact.dist + 1e-9;
-      score[which].total++; if (right) score[which].right++;
-      if (!quiet) {
-        out.innerHTML = right
-          ? '<span class="ok-text">Rounding with the ' + which + ' basis found the true closest point</span> ' + fmtVec(exact.point) + ' (distance ' + fmtNum(exact.dist) + ').'
-          : '<span class="bad-text">Rounding with the ' + which + ' basis guessed ' + fmtVec(babai.point) + ', distance ' + fmtNum(babai.dist) + '.</span> ' +
-            'The true closest point is ' + fmtVec(exact.point) + ', distance ' + fmtNum(exact.dist) + '.';
+      const t = [+p[0].toFixed(2), +p[1].toFixed(2)];
+      const exact = LWE.exactClosest(LWE.GOOD_BASIS, t);   // true answer (cheap in 2D only)
+      const entry = { p: t, exact };
+      for (const w of ['good', 'bad']) {
+        const g = LWE.closestPoint(w === 'good' ? LWE.GOOD_BASIS : LWE.BAD_BASIS, t); // fast rounding guess
+        g.right = g.dist <= exact.dist + 1e-9;
+        entry[w] = g;
+        score[w].total++; if (g.right) score[w].right++;
       }
+      targets.push(entry);
+      if (targets.length > 40) targets.shift();          // keep the picture readable
+      if (!quiet) describe(entry);
       renderScore(); view.draw();
+    }
+
+    /** Say what happened to one target, for the basis on screen. */
+    function describe(entry) {
+      const g = entry[which], other = entry[which === 'good' ? 'bad' : 'good'];
+      const otherName = which === 'good' ? 'bad' : 'good';
+      out.innerHTML = (g.right
+        ? '<span class="ok-text">Rounding with the ' + which + ' basis found the true closest point</span> ' + fmtVec(entry.exact.point) + ' (distance ' + fmtNum(entry.exact.dist) + ').'
+        : '<span class="bad-text">Rounding with the ' + which + ' basis guessed ' + fmtVec(g.point) + ', distance ' + fmtNum(g.dist) + '.</span> ' +
+          'The true closest point is ' + fmtVec(entry.exact.point) + ', distance ' + fmtNum(entry.exact.dist) + '.') +
+        ' The ' + otherName + ' basis ' + (other.right ? 'got it right.' : 'got it wrong.');
     }
 
     $('#a2-c4').addEventListener('click', (ev) => drop(view.eventToWorld(ev)));
@@ -439,16 +455,23 @@
       if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); drop([box.xmin + Math.random() * 20, box.ymin + Math.random() * 20]); }
     });
     $('#a2-s4-auto').addEventListener('click', () => {
-      for (let i = 0; i < 20; i++) drop([box.xmin + 1 + Math.random() * 18, box.ymin + 1 + Math.random() * 18], i < 19);
+      const before = { good: score.good.right, bad: score.bad.right };
+      for (let i = 0; i < 20; i++) drop([box.xmin + 1 + Math.random() * 18, box.ymin + 1 + Math.random() * 18], true);
+      out.innerHTML = 'Out of 20 new targets, the <span class="ok-text">good basis</span> rounded ' + (score.good.right - before.good) +
+        ' to the true closest point and the <span class="bad-text">bad basis</span> only ' + (score.bad.right - before.bad) +
+        '. Switch to the bad basis above to see its misses as red dashed lines.';
     });
     $('#a2-s4-clear').addEventListener('click', () => {
-      score.good = { right: 0, total: 0 }; score.bad = { right: 0, total: 0 }; target = null;
+      score.good = { right: 0, total: 0 }; score.bad = { right: 0, total: 0 }; targets = [];
       out.textContent = 'Tap anywhere on the grid to drop a target.'; renderScore(); view.draw();
     });
     function setBasis(w) {
-      which = w; target = null;
+      which = w;
       btnGood.setAttribute('aria-pressed', w === 'good'); btnBad.setAttribute('aria-pressed', w === 'bad');
-      out.textContent = 'Now using the ' + w + ' basis. Tap anywhere on the grid to drop a target.';
+      const miss = targets.filter((t) => !t[w].right).length;
+      out.textContent = targets.length
+        ? 'Showing the ' + w + ' basis: ' + miss + ' of the ' + targets.length + ' targets on screen are misses (red dashed lines).'
+        : 'Now showing the ' + w + ' basis. Tap anywhere on the grid to drop a target. Every target is rounded with both bases.';
       view.draw();
     }
     btnGood.addEventListener('click', () => setBasis('good'));
@@ -467,7 +490,8 @@
       pub = LWE.makeLWE({ n: 4, m: 12, q: 97, noise: state.noise, seed: state.seed });
       ct = null;
       attackOut.innerHTML = '';
-      $('#a2-s5-enc').innerHTML = ''; $('#a2-s5-dec').innerHTML = ''; $('#a2-s5-trials').innerHTML = '';
+      $('#a2-s5-enc').innerHTML = '<span class="a2-muted">Pick a bit and press Encrypt.</span>';
+      $('#a2-s5-dec').innerHTML = ''; $('#a2-s5-trials').innerHTML = '';
       renderTable();
     }
 
@@ -476,11 +500,12 @@
         '<th scope="col" class="a2-ecol' + (showErrors ? '' : ' a2-hide') + '">+ e</th><th scope="col">= b</th></tr>';
       const rows = pub.A.map((row, i) => {
         const e = pub.e[i];
-        return '<tr><td class="a2-muted">' + (i + 1) + '</td>' + row.map((a) => '<td>' + a + '·?</td>').join('') +
+        return '<tr><td class="a2-muted">' + (i + 1) + '</td>' + row.map((a) => '<td>' + a + '</td>').join('') +
           '<td class="a2-ecol' + (showErrors ? '' : ' a2-hide') + (e !== 0 ? ' a2-enz' : '') + '">' + (showErrors ? (e > 0 ? '+' + e : e) : '·') + '</td>' +
           '<td><b>' + pub.b[i] + '</b></td></tr>';
       }).join('');
-      table.innerHTML = '<caption>Public: the numbers a and b. Secret: s = (? ? ? ?) and the errors e. All maths is mod ' + pub.q + '.</caption>' +
+      table.innerHTML = '<caption>Each row means a<sub>1</sub>·s<sub>1</sub> + a<sub>2</sub>·s<sub>2</sub> + a<sub>3</sub>·s<sub>3</sub> + a<sub>4</sub>·s<sub>4</sub> + e = b (mod ' + pub.q + '). ' +
+        'Public: the a and b numbers. Secret: s = (?, ?, ?, ?) and the errors e.</caption>' +
         '<thead>' + head + '</thead><tbody>' + rows + '</tbody>';
       $('#a2-s5-errbtn').textContent = showErrors ? 'Hide the hidden errors' : 'Show the hidden errors';
       $('#a2-s5-errbtn').setAttribute('aria-pressed', showErrors);
