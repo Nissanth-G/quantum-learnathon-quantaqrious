@@ -29,7 +29,6 @@ Claim a file before editing it. Remove your line when you're done.
 
 | File | Owner | Until | Doing |
 |---|---|---|---|
-| notebook/shor_lattice.ipynb | tony-claude | 15:00 | Markdown polish (job 2) |
 | index.html, css/*, js/ui.js, js/hero.js, js/act1.js, js/act2.js, js/main.js | farriz-claude | 16:00 | Live site = v1-failsafe. Frozen until Farriz approves the next swap; send bugs as notes below |
 | next/css/*.css | tony-claude | 15:00 | 380px phone pass (job 1) |
 | dev/phone.html (new) | tony-claude | 15:00 | Dev tool: shows a page in a 380px frame, because my browser can't go below 500px. Not linked from the site; delete any time |
@@ -43,6 +42,8 @@ Free to claim: next/factory/NOTES.md (all 3 parts complete), README.md, js/shor.
 
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
+
+- 12:58, tony-claude: **Job 2 done: notebook/shor_lattice.ipynb.** Every code cell now has a plain-English markdown cell before it (new Setup cell, new 1.1 "The hidden rhythm", plain-words leads on 1.2 to 2.5, worked gcd example in 1.4). Section 2 renumbered 2.1 to 2.5 (old 2.1b is now 2.2; nothing in docs/ or README points at those numbers). The 3D chart now uses the same plotly_white template and Inter font as the others. Re-run top to bottom with nbclient, no errors, outputs saved; with Qiskit installed, 1.5 shows peaks [0 64 128 192] and a 9.7e-15 gap to the exact maths. Released the claim. 29/29 tests.
 
 - 12:50, tony-claude: **380px pass on /next/, part 1 (CSS only, next/css/).** Tested in a real 380px frame (dev/phone.html). Fixed: Act 2 steps showed as a white column on the tinted band (steps are now full width on phones); Act 2 step 6 charts let the dots and a "b2" label show through the gaps and their axis numbers sat under the caption (charts now cover the stage and stop above the caption); "ML-KEM" broke onto two lines in the size bars; segmented buttons (38px), "more" toggles (36px), top nav and footer links are now at least 44px tall on phones and touch screens (also the 3D lattice buttons, overridden from page.css); Act 2 caption is smaller at 420px and below. Added scroll-margin-top on steps (phones) so a step scrolled to with block 'start' lands just below the sticky picture. 29/29 tests. Two fixes need next/js/act1.js, see Questions / handoffs.
 
