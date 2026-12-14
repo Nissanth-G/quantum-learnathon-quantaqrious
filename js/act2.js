@@ -454,7 +454,7 @@
       const S = toS(SV.vector);
       // pulse ring at the tip (continuous, only while this step is shown)
       if (!UI.reduced && u >= 1) {
-        const p = ((t - V.svpT0 - 700) % 1800) / 1800;
+        const p = Math.min(t - V.svpT0 - 700, 3 * 1800 - 1) % 1800 / 1800;
         ctx.save(); ctx.globalAlpha = a * 0.4 * (1 - p); ctx.strokeStyle = C.lock; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(S[0], S[1], 6 + 16 * UI.ease.out(p), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
       }
@@ -542,7 +542,7 @@
     function needsTicker(t) {
       if (UI.reduced) return false;
       if (V.introT0 != null && t - V.introT0 < 1200) return true;
-      if (state.step === 'svp' && state.svpFound) return true;
+      if (state.step === 'svp' && state.svpFound && t - V.svpT0 < 700 + 3 * 1800) return true;
       if (state.step === 'cvp' && state.targets.some((T) => t - T.t0 < 800)) return true;
       return false;
     }

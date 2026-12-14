@@ -61,54 +61,78 @@
     });
   }
 
-  /** Crisp canvas. draw(ctx, w, h) is called on resize and on c.draw(). */
+  /* One shared IntersectionObserver for every canvas and loop: work only
+     happens for things on screen. */
+  const seen = new Map();   // element -> callback(visible)
+  const vis = window.IntersectionObserver ? new IntersectionObserver((es) => {
+    es.forEach((e) => { const cb = seen.get(e.target); if (cb) cb(e.isIntersecting); });
+  }, { rootMargin: '100px 0px' }) : null;
+  function watch(el, cb) { if (!vis) return; seen.set(el, cb); vis.observe(el); }
+
+  /** Crisp canvas. draw(ctx, w, h) is called on resize and on c.draw().
+      Off-screen canvases skip drawing and catch up when they scroll into view. */
+  const MAX_PX = 2.4e6;     // cap the backing store (pixels), whatever the DPR
   function canvas(el, draw) {
     const ctx = el.getContext('2d');
-    const c = { el, ctx, w: 0, h: 0, draw: null };
-    let queued = false;
+    const c = { el, ctx, w: 0, h: 0, draw: null, visible: true };
+    let queued = false, dirty = false;
     function size() {
       const r = el.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      c.w = Math.max(1, Math.round(r.width));
-      c.h = Math.max(1, Math.round(r.height));
-      el.width = c.w * dpr; el.height = c.h * dpr;
+      const w = Math.max(1, Math.min(4000, Math.round(r.width)));
+      const h = Math.max(1, Math.min(3000, Math.round(r.height)));
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (w * h * dpr * dpr > MAX_PX) dpr = Math.max(1, Math.sqrt(MAX_PX / (w * h)));
+      if (w === c.w && h === c.h && dpr === c.dpr) return false;
+      c.w = w; c.h = h; c.dpr = dpr;
+      el.width = Math.round(w * dpr); el.height = Math.round(h * dpr);
       if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return true;
     }
+    function paint() { dirty = false; if (ctx) { ctx.clearRect(0, 0, c.w, c.h); draw(ctx, c.w, c.h); } }
     c.draw = function () {
+      if (!c.visible) { dirty = true; return; }
       if (queued) return;
       queued = true;
-      requestAnimationFrame(() => { queued = false; if (ctx) { ctx.clearRect(0, 0, c.w, c.h); draw(ctx, c.w, c.h); } });
+      requestAnimationFrame(() => { queued = false; paint(); });
     };
-    c.drawNow = function () { if (ctx) { ctx.clearRect(0, 0, c.w, c.h); draw(ctx, c.w, c.h); } };
+    c.drawNow = function () { if (!c.visible) { dirty = true; return; } paint(); };
     size();
     if (window.ResizeObserver) {
-      const ro = new ResizeObserver(() => { size(); c.drawNow(); });
+      let pending = false;
+      const ro = new ResizeObserver(() => {
+        if (pending) return; pending = true;
+        requestAnimationFrame(() => { pending = false; if (size()) c.drawNow(); });
+      });
       ro.observe(el);
     } else {
-      window.addEventListener('resize', () => { size(); c.drawNow(); });
+      window.addEventListener('resize', () => { if (size()) c.drawNow(); }, { passive: true });
     }
-    c.drawNow();
+    watch(el, (v) => { c.visible = v; if (v && dirty) c.draw(); });
+    paint();
     return c;
   }
 
-  /** rAF loop that pauses when el is off screen (saves battery, keeps 60fps elsewhere). */
+  /** rAF loops share one scheduler, and a loop only runs while its element
+      is on screen and it is started. */
+  const loops = new Set();
+  let sched = 0;
+  function pump(now) {
+    sched = 0;
+    loops.forEach((L) => { if (L.on && L.visible) L.frame(now); });
+    let any = false;
+    loops.forEach((L) => { if (L.on && L.visible) any = true; });
+    if (any) sched = requestAnimationFrame(pump);
+  }
+  function kick() { if (!sched) sched = requestAnimationFrame(pump); }
   function loop(el, frame) {
-    let on = false, raf = 0, visible = true;
-    function tick(now) { frame(now); if (on && visible) raf = requestAnimationFrame(tick); }
-    const api = {
-      start() { if (on) return; on = true; if (visible) raf = requestAnimationFrame(tick); },
-      stop() { on = false; cancelAnimationFrame(raf); },
-      get running() { return on; },
+    const L = { on: false, visible: true, frame };
+    loops.add(L);
+    watch(el, (v) => { L.visible = v; if (v && L.on) kick(); });
+    return {
+      start() { if (L.on) return; L.on = true; if (L.visible) kick(); },
+      stop() { L.on = false; },
+      get running() { return L.on; },
     };
-    if (window.IntersectionObserver) {
-      const io = new IntersectionObserver((es) => {
-        visible = es[0].isIntersecting;
-        cancelAnimationFrame(raf);
-        if (on && visible) raf = requestAnimationFrame(tick);
-      });
-      io.observe(el);
-    }
-    return api;
   }
 
   /** Scrollytelling: the step crossing the middle of the screen becomes active. */
