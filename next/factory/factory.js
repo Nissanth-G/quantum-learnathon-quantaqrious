@@ -454,6 +454,7 @@ function tickBody(now) {
   const dt = Math.min(0.1, (now - S.last) / 1000); S.last = now;
   const sc = S.scenes[S.mode]; if (!sc) return;
   if (S.bench) benchStep(now);
+  if (sc !== S.scenes[S.mode]) { wake(); S.raf = requestAnimationFrame(tick); return; } // mode changed mid-frame
   if (controls.update()) S.dirty = true;
   if (S.feed) {
     S.simT += dt; simulate(S.model, S.simT); S.dirty = true;
@@ -519,6 +520,9 @@ async function setMode(mode) {
   segSet('mode', mode);
   $('hud-mode').textContent = mode === 'naive' ? 'Naive' : 'Optimized';
   $('hud-mode').classList.toggle('naive', mode === 'naive');
+  // free the other scene's GPU memory: a naive export is huge, and keeping it around slows everything else
+  const other = mode === 'naive' ? 'opt' : 'naive';
+  if (S.scenes[other]) { dispose(S.scenes[other]); delete S.scenes[other]; renderer.renderLists.dispose(); }
   await ensureScene(mode);
   S.scenes[mode].add(marker);
   setPixelRatio();
@@ -561,6 +565,7 @@ async function finishLeg(now) {
 }
 function showBench(res) {
   const name = { naive: 'Naive', opt: 'Optimized' };
+  res = [...res].sort((x) => (x.mode === 'naive' ? -1 : 1));
   $('bench-body').innerHTML = res.map((r) => `<tr class="${r.mode}"><td>${name[r.mode]}</td><td class="n">${r.fps.toFixed(0)}</td><td class="n">${fmt(r.calls)}</td><td class="n">${fmt(r.tris)}</td><td class="n">${r.ms.toFixed(1)}</td></tr>`).join('');
   const n = res.find((r) => r.mode === 'naive'), o = res.find((r) => r.mode === 'opt');
   $('bench-sum').textContent = n && o ? `Optimized used ${Math.round(n.calls / Math.max(1, o.calls))}× fewer draw calls and ${Math.round(n.tris / Math.max(1, o.tris))}× fewer triangles, ${S.lines} lines, ${fmt(S.model.workers.length)} workers. Frame rate tops out at your screen's refresh rate.` : '';
@@ -569,9 +574,10 @@ function showBench(res) {
 }
 $('bench').addEventListener('click', async () => {
   $('bench').disabled = true; controls.enabled = false; S.sel = null; showCard();
-  const b = { dur: 5, results: [], queue: ['opt'], modeWas: S.mode, feedWas: S.feed, samples: [] };
+  // optimized first: a huge naive scene can leave a slow GPU busy for a while after it's gone
+  const b = { dur: 5, results: [], queue: ['naive'], modeWas: S.mode, feedWas: S.feed, samples: [] };
   S.feed = true; segSet('feed', 'on');
-  await setMode('naive');
+  await setMode('opt');
   S.bench = { ...b, t0: performance.now() }; wake();
 });
 
