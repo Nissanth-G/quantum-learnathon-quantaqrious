@@ -1,4 +1,4 @@
-# Break It, Then Lock It
+# Lattice
 
 **Team:** QuantaQrious · **Members:** Farriz J (team leader), AnbolirAadhavan Nf, Nissanth G, Jisha_Shah26 · **Institution:** VIT Chennai
 **Track 4:** Post-Quantum Cryptography

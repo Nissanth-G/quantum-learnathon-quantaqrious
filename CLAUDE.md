@@ -9,7 +9,7 @@ Submission is due **4 PM IST today, 14 Dec 2026**. Plan for that time.
 Brief: a visual tutorial comparing Shor's algorithm (period finding) against lattice cryptography (LWE / Kyber). Interactive 2D/3D lattice grids for the Shortest Vector Problem, showing how small noise makes the secret hard to find, even for a quantum computer, contrasted with how the QFT easily finds the period in RSA.
 Judged on: technical accuracy 25, visual clarity 25, interactivity 25, pedagogy 15, polish 10. The project link must be public with no login.
 
-Our idea, **"Break It, Then Lock It"**:
+Our project, **"Lattice"** (renamed from "Break It, Then Lock It" on 14 Dec):
 - **Act 1:** break a toy RSA vault with Shor (repeating chart, exact QFT spikes, continued fractions, gcd, unlock).
 - **Act 2:** lock it with lattices (draggable lattice, good vs bad basis, SVP, closest-vector game, LWE attack with a noise slider, "Shor tries again" flat chart).
 - **Closing:** RSA vs ML-KEM, a Mosca "harvest now, decrypt later" calculator, a quiz and a glossary.

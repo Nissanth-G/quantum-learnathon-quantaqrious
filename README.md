@@ -1,8 +1,8 @@
-# Break It, Then Lock It
+# Lattice
 
 A beginner-friendly, interactive visual guide. It shows how Shor's algorithm uses quantum interference to threaten RSA, and why noisy lattice cryptography (ML-KEM) holds up against it.
 
-[![Break It, Then Lock It: live site preview](assets/og.png)](https://farrizjoy.github.io/QuantaQrious/)
+[![Lattice: live site preview](assets/og.png)](https://farrizjoy.github.io/QuantaQrious/)
 
 Click the preview above to open the live explainer at [https://farrizjoy.github.io/QuantaQrious/](https://farrizjoy.github.io/QuantaQrious/). The 3D lattice view also runs on its own at [lattice3d.html](https://farrizjoy.github.io/QuantaQrious/lattice3d.html).
 
