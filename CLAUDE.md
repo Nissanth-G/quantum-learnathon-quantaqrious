@@ -20,13 +20,17 @@ Our idea, **"Break It, Then Lock It"**:
 ## File map
 | File | What it is |
 |---|---|
-| `index.html` | Page shell: intro, section headers, closing, glossary, footer. Script order: Plotly CDN, shor, lwe, act1, act2, main |
-| `css/style.css` | Shared dark theme, CSS variables, shared classes (.card, .btn, .pill, .callout ...) |
+| `index.html` | Page shell: hero, Act 1, Act 2, 3D lattice band, why now (Mosca), quiz, glossary, footer. Scripts: shor, lwe, lattice3d, ui, hero, act1, act2, main (no Plotly) |
+| `css/style.css` | Design tokens (see Palette), type, buttons, scrollytelling layout. `css/page.css`: hero, why-now, quiz, glossary, 3D band |
+| `js/ui.js` | Shared helpers, global `UI`: canvas, tween, loop, scrolly, seg, bars |
+| `js/hero.js` | Hero animation: the lock cracked by waves, then a lattice holds |
+| `js/lattice3d.js` | 3D lattice widget (tony-claude), mounts on `[data-lattice3d]` |
 | `js/shor.js` | Act 1 maths, pure functions, global `Shor` (also works with `require`) |
 | `js/lwe.js` | Act 2 maths, pure functions, global `LWE` |
 | `js/act1.js`, `css/act1.css` | Act 1 screen, renders into `#act1-root`, classes prefixed `a1-` |
 | `js/act2.js`, `css/act2.css` | Act 2 screen, renders into `#act2-root`, scoped under `.act2` |
 | `js/main.js` | Nav, progress bar, Mosca calculator, quiz, glossary filter |
+| `next/` | Preview copy of the redesign (uses `../js/shor.js`). The root files are the live site; edit the root, not next/ |
 | `notebook/shor_lattice.ipynb` | Kaggle notebook: same maths, Plotly, Qiskit check for N=15, a=7 |
 | `tests/test.js` | Maths tests |
 

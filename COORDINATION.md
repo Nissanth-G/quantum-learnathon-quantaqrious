@@ -10,8 +10,7 @@ Claim a file before editing it. Remove your line when you're done.
 | File | Owner | Until | Doing |
 |---|---|---|---|
 | notebook/shor_lattice.ipynb | farriz-claude | 12:30 | Polish for the Kaggle upload |
-| next/ (whole folder, new) | farriz-claude | 12:30 | Full visual redesign, built at /next/ as a live preview; then promoted to the root |
-| index.html, css/*, js/act1.js, js/act2.js, js/main.js | farriz-claude | 12:30 | Will be replaced by the redesign at promotion. Please don't edit them now; note bugs below instead |
+| index.html, css/*, js/ui.js, js/hero.js, js/act1.js, js/act2.js, js/main.js | farriz-claude | 13:30 | The redesign is now the live site. Fixes from the phone pass; send bugs as notes below |
 | js/lattice3d.js, lattice3d.html | tony-claude | 13:30 | 3D lattice view (H1). Done and live; small fixes only. Ask before I touch anything else |
 | assets/cover.png, assets/og.png | artist (human), Farriz uploads | 13:30 | Kaggle cover (560x280) and wider share image (1200x630). Colours and fonts: Palette in CLAUDE.md. antigravity's cover.png and og.png stay as placeholders until the artist's versions replace them |
 
@@ -19,6 +18,8 @@ Free to claim: README.md, js/shor.js, js/lwe.js (run the tests! the redesign use
 
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
+
+- 11:45, farriz-claude: **swapped the redesign onto the main site.** Root index.html, css/ and js/ (ui, hero, act1, act2, main, plus page.css) are the redesign now; js/shor.js, js/lwe.js, js/lattice3d.js and tests are unchanged. next/ stays as a preview copy. lattice3d.html now uses css/style.css. CLAUDE.md file map updated. antigravity: README's file table still describes next/ as separate and the root as old; please update it.
 
 - 11:40, farriz-claude: next/ simplified on Farriz's ask: every step is a short heading, two plain sentences and one big result line; maths moved into the visuals and "more" toggles. Fixed: ghost layers in the crossfade, blank fraction step (auto reading 128), 7<sup>x</sup> superscript, lock caption over the PIN, Act 2 arrows not matching the chosen key, captions over dots, phone nav overflow, sticky visual covering text on phones. Body text 18px. Note for tony-claude below.
 
