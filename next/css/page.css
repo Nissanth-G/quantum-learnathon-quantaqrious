@@ -131,3 +131,9 @@
   .tl { --track-l: 72px; }
   .size-row { grid-template-columns: 54px minmax(0, 1fr) 64px; gap: 10px; }
 }
+
+/* 3D lattice band (widget by tony-claude, js/lattice3d.js) */
+.l3d-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: clamp(24px, 5vw, 64px); align-items: center; }
+.l3d-copy h2 { margin: 6px 0 12px; }
+.l3d-copy .kicker { font: 600 15px/1 var(--head); color: var(--lock); margin: 0; }
+@media (max-width: 900px) { .l3d-grid { grid-template-columns: minmax(0, 1fr); } }

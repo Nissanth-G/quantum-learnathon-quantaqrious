@@ -10,7 +10,11 @@
   <meta property="og:title" content="Break It, Then Lock It">
   <meta property="og:description" content="Watch a quantum computer pick the lock that guards today's internet, then see the new lock that holds.">
   <meta property="og:url" content="https://farrizjoy.github.io/QuantaQrious/">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="https://farrizjoy.github.io/QuantaQrious/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://farrizjoy.github.io/QuantaQrious/assets/og.png">
   <meta name="twitter:title" content="Break It, Then Lock It">
   <meta name="twitter:description" content="Watch a quantum computer pick the lock that guards today's internet, then see the new lock that holds.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M10 14V10a6 6 0 0 1 12 0v4' fill='none' stroke='%231f45d6' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='6' y='14' width='20' height='15' rx='3' fill='%23d9401e'/%3E%3C/svg%3E">
@@ -60,6 +64,18 @@
     <section id="act1" class="band act1"><div class="wrap" id="act1-root"></div></section>
 
     <section id="act2" class="band zone act2"><div class="wrap" id="act2-root"></div></section>
+
+    <section id="act2-3d" class="band l3d-band" aria-labelledby="l3d-h">
+      <div class="wrap l3d-grid">
+        <div class="l3d-copy">
+          <p class="kicker lock-ink">One more dimension</p>
+          <h2 id="l3d-h">Now try it in 3D</h2>
+          <p>Drag to spin the lattice. The good key still rounds a noisy point back to the right dot. The bad key, for the very same dots, usually misses.</p>
+          <p class="small">Each added dimension makes the bad key worse. ML-KEM works in hundreds of them.</p>
+        </div>
+        <div data-lattice3d></div>
+      </div>
+    </section>
 
     <section id="why" class="band why">
       <div class="wrap">
@@ -189,6 +205,7 @@
 
   <script src="../js/shor.js"></script>
   <script src="../js/lwe.js"></script>
+  <script src="../js/lattice3d.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/hero.js"></script>
   <script src="js/act1.js"></script>
