@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>The factory, drawn in the cloud · QuantaQrious</title>
+  <title>The factory, drawn in the cloud · Lattice</title>
   <meta name="description" content="Intrino's challenge, cloud version: a server draws the whole car plant and streams it to you. Your phone or laptop draws nothing in 3D.">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M10 14V10a6 6 0 0 1 12 0v4' fill='none' stroke='%231f45d6' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='6' y='14' width='20' height='15' rx='3' fill='%23d9401e'/%3E%3C/svg%3E">
@@ -18,6 +18,8 @@
     .c-stage img:active { cursor: grabbing; }
     .c-wait { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--ink-2, #5b6170); font: 500 15px/1.5 Inter, sans-serif; }
     .c-wait[hidden] { display: none; }
+    #view:not(.on) { visibility: hidden; } /* until the first picture arrives, so its alt text doesn't cover the wait message */
+    .c-wait { z-index: 5; background: var(--panel, #f3f5fa); }
     .c-net { position: absolute; right: 12px; top: 12px; background: rgba(255,255,255,.94); border: 1px solid var(--line, #e3e6ee); border-radius: 12px; padding: 10px 12px; font: 500 12px/1.45 Inter, sans-serif; color: var(--ink-2, #5b6170); pointer-events: none; min-width: 168px; }
     .c-net b { font: 600 12px/1.45 "JetBrains Mono", monospace; color: var(--ink, #111318); float: right; margin-left: 12px; }
     .c-net .c-you { color: var(--ok, #12804b); margin-top: 4px; }
@@ -33,7 +35,7 @@
 <body>
   <header class="topbar">
     <div class="wrap">
-      <a class="brand" href="../">Break it, <b>then</b> <i>lock it</i></a>
+      <a class="brand" href="../">Lattice</a>
       <nav class="topnav" aria-label="Sections">
         <a href="./" class="opt">Drawn on your device</a>
         <a href="#twin">Drawn in the cloud</a>
@@ -47,7 +49,7 @@
         <div class="act-head">
           <p class="kicker">Sponsor challenge · Intrino · cloud version</p>
           <h1 class="f-h1">The factory, drawn in the cloud.</h1>
-          <p class="lede">A server draws the whole car plant and sends you pictures, like a video call. Your phone or laptop does no 3D work at all: it shows the pictures and sends your taps, drags and zooms back. Everything you see, including the numbers in the top-left box, is worked out on the server.</p>
+          <p class="lede">A server draws the whole car plant and sends you pictures, like a video call. Your phone or laptop does no 3D work at all: it shows the pictures and sends your taps, drags and zooms back. Everything you see, including the numbers in the box on the picture, is worked out on the server.</p>
           <p class="small f-note">Layout inspired by publicly published car-plant layouts. All names and numbers are simulated.</p>
           <p class="small f-note">Cloud mode works like far-view mods in block games: nearby machines get full detail, far ones become simple blocks, and anything past the haze or off screen isn't drawn at all. The server draws fewer pixels when it falls behind, and sends lighter pictures while you move.</p>
         </div>
@@ -114,7 +116,7 @@
 
   <footer>
     <div class="wrap">
-      <span>QuantaQrious · Quantum-Learn-A-Thon 2026 · Built for Intrino's sponsor challenge</span>
+      <span>Team QuantaQrious · Quantum-Learn-A-Thon 2026 · Built for Intrino's sponsor challenge</span>
       <nav><a href="./">The same plant, drawn on your device</a><a href="https://github.com/farrizjoy/QuantaQrious" target="_blank" rel="noopener">GitHub</a></nav>
     </div>
   </footer>
@@ -136,7 +138,7 @@
       if (decoding) { nextBlob = blob; return; } // drop frames rather than fall behind
       decoding = true;
       const url = URL.createObjectURL(blob);
-      img.onload = () => { if (frameUrl) URL.revokeObjectURL(frameUrl); frameUrl = url; decoding = false; wait.hidden = true; if (nextBlob) { const b = nextBlob; nextBlob = null; show(b); } };
+      img.onload = () => { if (frameUrl) URL.revokeObjectURL(frameUrl); frameUrl = url; decoding = false; wait.hidden = true; img.classList.add('on'); if (nextBlob) { const b = nextBlob; nextBlob = null; show(b); } };
       img.onerror = () => { URL.revokeObjectURL(url); decoding = false; };
       img.src = url;
     }

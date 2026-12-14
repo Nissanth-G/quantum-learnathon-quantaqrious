@@ -1,7 +1,7 @@
 // Cloud renderer for the factory twin.
-// The server opens the car-plant page in a headless browser, draws it there (software WebGL, no GPU needed),
-// and streams the frames to viewers as JPEG images over a WebSocket. Viewers only show pictures and send
-// their taps, drags and zooms back. Nothing 3D runs on the viewer's phone or laptop.
+// We open the car-plant page in a headless browser and draw it there (software WebGL, so no graphics chip
+// is needed). Then we stream the frames to viewers as JPEG pictures over a WebSocket. Viewers only show
+// the pictures and send their taps, drags and zooms back. No 3D runs on the viewer's phone or laptop.
 //
 //   node server.js            then open http://localhost:7860/
 //
@@ -93,7 +93,7 @@ async function syncActive() {
   else await cdp.send('Page.stopScreencast').catch(() => {});
 }
 
-// The screencast only sends a picture when the page actually repaints, so a still camera with the feed paused sends nothing.
+// The screencast only sends a picture when the page repaints. So a still camera with the feed paused sends nothing.
 function startCast() { return cdp.send('Page.startScreencast', { format: 'jpeg', quality: curQ, maxWidth: W, maxHeight: H, everyNthFrame: 1 }).catch(() => {}); }
 async function setQuality(q) {
   if (q === curQ) return;

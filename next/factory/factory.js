@@ -2,12 +2,14 @@
 // A car plant built in code: body shop (robot welding cells), paint shop (booths), final assembly
 // (stations, parts racks, workers), logistics (forklifts, robot carts, storage racks, overhead cranes).
 // Layout inspired by publicly published car-plant layouts. All names and numbers are simulated.
-// One model, drawn two ways:
-//   Naive     = what a raw 1:1 export does: one mesh + one material per part, CAD-level detail,
-//               live shadows, full pixel density, redraws every frame.
-//   Optimized = GPU instancing per kind of object, merged static geometry, per-zone level of detail,
-//               per-instance culling for moving things, cheap shading, pixel density capped at 1.5,
-//               and drawing only when something changed.
+// We draw one model three ways:
+//   Naive: what a raw 1:1 export does. One mesh and one material per part, full detail,
+//     live shadows, full pixel density, and a redraw every frame.
+//   Optimized: one instanced mesh per kind of object, merged shapes, simpler shapes far away,
+//     skipping what's off screen, cheap shading, at most 1.5 pixels per point, and a redraw
+//     only when something changed.
+//   Cloud: Optimized, plus Distant Horizons style detail by distance, one block per far zone,
+//     and a haze cut-off. The server draws it and streams pictures (cloud/server.js).
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
@@ -46,7 +48,7 @@ function rng(seed) {
 const box = (w, h, d, s = 1) => new THREE.BoxGeometry(w, h, d, s, s, s);
 const cyl = (r, h, n, r2 = r) => new THREE.CylinderGeometry(r, r2, h, n, 1);
 const sph = (r, n) => new THREE.SphereGeometry(r, n, Math.max(4, Math.round(n / 2)));
-// a part: geometry, colour, position, rotation; paint = takes the object's own colour
+// a part: shape, colour, position and turn. paint means it takes the object's own colour.
 const P = (g, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, paint = false) => ({ g, color, x, y, z, rx, ry, rz, paint });
 const N = (d) => (d === 'hi' ? 40 : 8); // round segments per detail level
 const B = (d) => (d === 'hi' ? 4 : 1); // box subdivisions per detail level
@@ -402,7 +404,7 @@ function updateNaive(sc) { for (const [g, it] of sc.userData.dyn) { g.position.x
 // ---------- OPTIMIZED ----------
 function buildOpt(m, cloud = false) {
   const sc = commonScene();
-  if (cloud) sc.fog = new THREE.Fog(COL.bg, 90, CLOUD_MIN + 5); // fog hides the cut-off; updateOpt moves it with the zoom
+  if (cloud) sc.fog = new THREE.Fog(COL.bg, 90, CLOUD_MIN + 5); // the fog hides the cut-off, and updateOpt moves it as you zoom
   const matV = new THREE.MeshLambertMaterial({ vertexColors: true });
   const floor = new THREE.Mesh(bake(floorParts(m)), matV); floor.matrixAutoUpdate = false; sc.add(floor);
   const geoCache = {};
@@ -436,7 +438,7 @@ function buildOpt(m, cloud = false) {
     const out = mergeGeometries(gs, false); gs.forEach((g) => g.dispose()); out.computeBoundingSphere(); return out;
   };
 
-  // fixed things: the floor is cut into zones; each zone swaps between a near and a far version
+  // fixed things: we cut the floor into zones, and each zone swaps between a near and a far version
   const zRows = Math.max(1, Math.ceil(m.lines / 2));
   const zoneOf = (x, z) => `${Math.min(3, Math.max(0, Math.floor((x + 86) / 43)))}:${Math.max(0, Math.min(zRows - 1, Math.floor((z - m.zs[0] + LINE_GAP / 2) / (2 * LINE_GAP))))}`;
   const zones = new Map();
@@ -496,12 +498,13 @@ function buildOpt(m, cloud = false) {
 const frustum = new THREE.Frustum(), projView = new THREE.Matrix4(), _sph = new THREE.Sphere();
 const LOD_ZONE = 75;
 const CLOUD_TARGET = 14;
-// Cloud mode: full detail within 40 m, simple blocks after that, and nothing past the view distance, which follows the zoom
+// Cloud mode: full detail within 40 m, simple shapes after that, one block per zone past 95 m,
+// and nothing past the view distance. The view distance grows as you zoom out.
 const CLOUD_NEAR = 40, CLOUD_HLOD = 95, CLOUD_AHEAD = 110, CLOUD_MIN = 150, CLOUD_PEOPLE = 70, CLOUD_MOVERS = 130;
 function updateOpt(sc) {
   const u = sc.userData, cam = camera.position;
   camera.updateMatrixWorld(); projView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(projView);
-  const cl = u.cloud; // Cloud mode: Distant Horizons style tiers and a hard cut-off hidden by fog
+  const cl = u.cloud;
   const look = cl ? cam.distanceTo(controls.target) : 0;
   const CLOUD_CUT = cl ? Math.max(CLOUD_MIN, look + Math.max(CLOUD_AHEAD, look * 0.5)) : Infinity;
   if (cl) { sc.fog.near = Math.max(90, look * 0.85); sc.fog.far = CLOUD_CUT + 5; } // the haze starts just past what you're looking at
@@ -604,7 +607,7 @@ function tickBody(now) {
   if (S.bench) benchStep(now);
   if (sc !== S.scenes[S.mode]) { S.raf = requestAnimationFrame(tick); return; } // mode changed mid-frame
   const moved = controls.update(); if (moved) S.dirty = true;
-  // Cloud mode: while the camera is still, the moving parts only step 10 times a second, so the server encodes and sends fewer pictures
+  // Cloud mode: while the camera is still, moving parts step only 10 times a second, so the server sends fewer pictures
   S.simAcc += dt;
   if (S.feed && (S.mode !== 'cloud' || S.dirty || S.simAcc >= 0.1)) {
     S.simAcc = 0;
@@ -636,7 +639,7 @@ function hud(now, idle) {
   if (!idle && el < 500) return;
   const sc = S.scenes[S.mode];
   const fps = S.stat.frames / (el / 1000);
-  // Optimized and Cloud only redraw when something changes; a still scene shows "still", not a slow frame rate
+  // Optimized and Cloud only redraw when something changes. A still scene shows "still", not a slow frame rate.
   if (idle || S.stat.frames === 0) { $('hud-fps').textContent = 'still'; $('hud-ms').textContent = 'no redraw'; }
   else { $('hud-fps').textContent = fmt(fps); $('hud-ms').textContent = `${(S.stat.cpu / S.stat.frames).toFixed(1)} ms`; }
   S.shown = { fps: idle || !S.stat.frames ? 0 : fps, ms: S.stat.frames ? S.stat.cpu / S.stat.frames : 0 };
@@ -680,7 +683,7 @@ async function setMode(mode) {
   segSet('mode', mode);
   $('hud-mode').textContent = { naive: 'Naive', opt: 'Optimized', cloud: 'Cloud' }[mode];
   $('hud-mode').classList.toggle('naive', mode === 'naive');
-  // free the other scenes' GPU memory: a naive export is huge, and keeping it around slows everything else
+  // free the other scenes' graphics memory. A naive scene is huge, and keeping it slows everything else.
   for (const other of Object.keys(S.scenes)) if (other !== mode) { dispose(S.scenes[other]); delete S.scenes[other]; renderer.renderLists.dispose(); }
   await ensureScene(mode);
   S.scenes[mode].add(marker);
