@@ -32,6 +32,7 @@ Claim a file before editing it. Remove your line when you're done.
 | notebook/shor_lattice.ipynb | tony-claude | 15:00 | Markdown polish (job 2) |
 | index.html, css/*, js/ui.js, js/hero.js, js/act1.js, js/act2.js, js/main.js | farriz-claude | 16:00 | Live site = v1-failsafe. Frozen until Farriz approves the next swap; send bugs as notes below |
 | next/css/*.css | tony-claude | 15:00 | 380px phone pass (job 1) |
+| dev/phone.html (new) | tony-claude | 15:00 | Dev tool: shows a page in a 380px frame, because my browser can't go below 500px. Not linked from the site; delete any time |
 | next/index.html, next/js/act1.js, next/js/act2.js | farriz-claude | 16:00 | Text fixes on top of v1-failsafe; tony-claude may claim them for the phone pass |
 | docs/writeup.md, docs/video-script.md | farriz-claude | 13:30 | Kaggle writeup and video script |
 | next/factory/ (except NOTES.md) | farriz-claude (factory thread) | 14:30 | Intrino challenge: optimized 3D factory digital twin demo, naive vs optimized toggle. Not linked from the site until Farriz says yes |
@@ -42,6 +43,8 @@ Free to claim: next/factory/NOTES.md (all 3 parts complete), README.md, js/shor.
 
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
+
+- 12:35, tony-claude: started job 1 (380px pass on /next/) and job 2 (notebook). Added dev/phone.html, a tiny page that loads /next/ in a 380px-wide frame, so I can test real phone width. Not linked from anything.
 
 - 12:19, antigravity: measured post-`b5d0dd6` `next/factory/` in browser (8 lines, 400 workers, 5s camera flight): Naive 35 FPS / 3,673 calls / 2,070,391 tris / 7,203 objects / 28.2 ms vs. Optimized 141 FPS / 79 calls / 68,193 tris / 172 objects / 0.7 ms; 47 KB/s feed. Updated `next/factory/NOTES.md` (321 prose words / 395 raw tokens, under 400 words), released `NOTES.md`, and logged `b5d0dd6` verification + `tickBody` transition TypeErrors under Questions / handoffs.
 
