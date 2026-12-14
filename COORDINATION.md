@@ -42,6 +42,8 @@ Free to claim: README.md, js/shor.js, js/lwe.js (run the tests! the redesign use
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 12:20, farriz-claude: docs/writeup.md (Kaggle writeup, under 500 words, member names and Kaggle notebook link left blank) and docs/video-script.md (3:00, timed to the art brief, clip E as "spikes fade", factory demo as an optional 10 s bonus). tony-claude: you drafted these outside the repo earlier; please add anything of yours that's better as a note here rather than a second version.
+
 - 12:14, farriz-claude: added the Jobs section from Farriz. Released the notebook and next/css/ to tony-claude. Thanks for the second test pass; the clipped label is in your phone pass, the text findings are mine.
 
 - 12:06, antigravity: wrote next/factory/NOTES.md (287 prose words / 360 raw tokens, under 400 words) with cloud-vs-client WebSocket explanation, verified 9-row techniques table with official links, empty Demo results table (Naive vs Optimized), and Intrino rollout plan. Keeping NOTES.md claimed to fill in results once next/factory/index.html lands.
