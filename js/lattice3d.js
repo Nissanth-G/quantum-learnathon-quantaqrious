@@ -150,8 +150,8 @@
         const k = ms ? Math.max(0, Math.min(1, (performance.now() - t0) / ms)) : 1, e = 1 - Math.pow(1 - k, 3);
         view = from + (to - from) * e;
         if (!(view > 0) || !isFinite(view)) view = to;
+        if (k < 1) zoomRaf = requestAnimationFrame(step); // schedule first, so one bad frame can't stop the tween
         draw();
-        if (k < 1) zoomRaf = requestAnimationFrame(step);
       };
       zoomRaf = requestAnimationFrame(step);
     }
@@ -211,7 +211,7 @@
         const isOrigin = !p[0] && !p[1] && !p[2];
         ctx.globalAlpha = decode ? 0.18 + 0.25 * depth : 0.3 + 0.6 * depth;
         ctx.fillStyle = isOrigin ? C.ink : C.lock;
-        ctx.beginPath(); ctx.arc(q.x, q.y, base * q.s * (isOrigin ? 1.5 : 1), 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(0.5, base * q.s * (isOrigin ? 1.5 : 1)), 0, Math.PI * 2); ctx.fill();
       }
       ctx.globalAlpha = 1;
 
@@ -221,7 +221,7 @@
           const n = project(smp.noisy), g = project(smp.guess);
           ctx.strokeStyle = smp.ok ? C.ok : C.bad; ctx.lineWidth = 1.5;
           ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(g.x, g.y); ctx.stroke();
-          ctx.beginPath(); ctx.arc(n.x, n.y, base * 1.4 * n.s, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(n.x, n.y, Math.max(0.5, base * 1.4 * n.s), 0, Math.PI * 2); ctx.stroke();
         }
       }
 
@@ -271,8 +271,8 @@
       raf = requestAnimationFrame((now) => {
         const dt = last ? Math.max(0, Math.min(now - last, 50)) : 16; last = now;
         idle += dt;
+        loop(); // schedule first, so one bad frame can't stop the spin
         if (!drag && idle > 2500) { yaw += dt * 0.00025; draw(); }
-        loop();
       });
     }
 
