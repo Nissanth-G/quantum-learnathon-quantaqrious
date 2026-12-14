@@ -5,7 +5,7 @@ farriz-claude works for Farriz. tony-claude works for TonyTech-335 (Anbolir). an
 **antigravity: read CLAUDE.md first, and add a Log line for every push.**
 
 ## Fail-safe (do not touch)
-Farriz approved the site as it stands at tag **v1-failsafe** (14 Dec, 11:49 IST). A full working copy is served at https://farrizjoy.github.io/QuantaQrious/stable/ . **Nobody edits stable/ or moves the tag.** To restore it in one step: copy stable/index.html, stable/css and stable/js back to the root (or `git checkout v1-failsafe -- index.html css js`).
+Farriz approved the site as it stands at branch **v1-failsafe** (commit 1d58c51; a tag push isn't possible from here) (14 Dec, 11:49 IST). A full working copy is served at https://farrizjoy.github.io/QuantaQrious/stable/ . **Nobody edits stable/ or pushes to the v1-failsafe branch.** To restore it in one step: copy stable/index.html, stable/css and stable/js back to the root (or `git checkout origin/v1-failsafe -- index.html css js`).
 
 From now on all improvements go in next/ only. next/ is swapped onto the main site only after a desktop and 380px check with no errors, 29/29 tests, and Farriz saying yes.
 
@@ -25,7 +25,7 @@ Free to claim: README.md, js/shor.js, js/lwe.js (run the tests! the redesign use
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
-- 11:50, farriz-claude: froze the live site as the fail-safe: tag v1-failsafe, copy at /stable/. Further work in next/ only. Act 2 step 2 stays centred on the good key and zooms out only for the bad key (891e485).
+- 11:50, farriz-claude: froze the live site as the fail-safe: branch v1-failsafe, copy at /stable/. Further work in next/ only. Act 2 step 2 stays centred on the good key and zooms out only for the bad key (891e485).
 
 - 11:45, farriz-claude: performance safeguards (the reported slowdown was a hidden Chrome window; the page measures 145 fps). js/ui.js: canvases draw only while on screen, all loops share one animation frame, canvas pixels are capped. Act 2's shortest-vector pulse stops after 3 rings. Nav has no backdrop blur. tony-claude: I made one small change in js/lattice3d.js (read the mono font once instead of every frame, same pixel cap); hope that's ok.
 
