@@ -13,7 +13,7 @@
  *   6 shor     QFT histogram with and without noise (an analogy)
  *
  * All maths comes from ../js/lwe.js (global LWE). Helpers from js/ui.js (UI).
- * Plain IIFE; exposes window.Act2 = { state } for tests.
+ * Plain IIFE; exposes window.Act2 = { state, view } for tests.
  */
 (function () {
   'use strict';
@@ -49,7 +49,7 @@
 
   /** Human time from log10(seconds): returns [value html, unit text]. */
   function timeText(lgSec) {
-    const per = 'at a billion checks a second';
+    const per = 'at a billion guesses a second';
     if (lgSec < -3) return ['instant', per];
     const s = Math.pow(10, lgSec);
     if (s < 1) return [s.toFixed(2) + ' s', per];
@@ -76,14 +76,14 @@
       '<header class="act-head">' +
         '<p class="kicker lock">Act 2</p>' +
         '<h2>A lock made of noise</h2>' +
-        '<p class="lede">The new standard hides its secret in a grid of points, then blurs it with small errors that no known algorithm, quantum or classical, can see through.</p>' +
+        '<p class="lede">The new standard hides its secret in a grid of dots, then blurs it with small errors. No known computer, quantum or not, can see through the blur.</p>' +
       '</header>' +
       '<div class="scrolly">' +
         '<div class="scrolly-vis"><div class="stage a2-stage">' +
-          '<canvas class="a2-lat" role="img" tabindex="0" aria-label="Lattice of dots with two basis arrows"></canvas>' +
+          '<canvas class="a2-lat" role="img" tabindex="0" aria-label="Grid of dots with two arrows"></canvas>' +
           '<div class="a2-charts" aria-hidden="true">' +
-            '<div class="a2-chart"><p class="a2-chart-h"><b>No noise</b> · the pattern repeats, so the QFT shows spikes</p><div class="a2-cv"><canvas class="a2-c-clean"></canvas></div></div>' +
-            '<div class="a2-chart"><p class="a2-chart-h"><b class="lock">Noise ±<span class="num a2-nz">' + st.noise + '</span></b> · no clean repeat, the spikes melt</p><div class="a2-cv"><canvas class="a2-c-noisy"></canvas></div></div>' +
+            '<div class="a2-chart"><p class="a2-chart-h"><b>No noise</b> · tall, clear spikes</p><div class="a2-cv"><canvas class="a2-c-clean"></canvas></div></div>' +
+            '<div class="a2-chart"><p class="a2-chart-h"><b class="lock">Noise level <span class="num a2-nz">' + st.noise + '</span></b> · the spikes fade</p><div class="a2-cv"><canvas class="a2-c-noisy"></canvas></div></div>' +
           '</div>' +
           '<div class="cap"><span class="a2-cap-l"></span><span class="a2-cap-r num"></span></div>' +
         '</div></div>' +
@@ -92,22 +92,27 @@
 
           // 1 — lattice
           '<section class="step" data-step="lattice">' + tag(1) +
-            '<h3>A grid of points</h3>' +
-            '<p>A lattice is every point you reach by stepping along two arrows a whole number of times, forwards or back.</p>' +
-            '<p class="small">Drag the arrow tips to build your own. They snap to whole numbers.</p>' +
-            '<p class="a2-line num a2-s1-read"></p>' +
-            '<p class="small a2-warn" hidden>Those arrows lie on one line, so they make a row, not a grid.</p>' +
+            '<h3>A grid of dots</h3>' +
+            '<p>Pick two arrows and step along them, forwards or back. Every dot you can reach makes a grid, called a lattice.</p>' +
+            '<p class="a2-result-big a2-s1-read" aria-live="polite"></p>' +
+            '<p class="small">Drag the arrow tips to make your own grid.</p>' +
+            '<p class="small a2-warn" hidden>Those arrows point along one line, so they make a row, not a grid.</p>' +
             '<div class="actions"><button type="button" class="link a2-reset">Reset</button></div>' +
+            '<details class="more"><summary>What is the shaded tile?</summary><div>' +
+              '<p>The two arrows span one tile. Copies of it cover the plane, one dot per tile. Its area is |det B|, here shown as the tile size.</p>' +
+            '</div></details>' +
           '</section>' +
 
           // 2 — basis
           '<section class="step" data-step="basis">' + tag(2) +
             '<h3>Good key, bad key</h3>' +
-            '<p>Very different pairs of arrows can describe exactly the same dots.</p>' +
+            '<p>A key is a set of arrows. Short, square arrows (a good key) and long, thin ones (a bad key) make exactly the same dots.</p>' +
             '<div class="a2-seg-basis"></div>' +
-            '<div class="readout a2-s2-read"></div>' +
-            '<p>The <b class="lock">good basis</b> is short and square. The bad one is long and thin, and rounding with it goes wrong.</p>' +
-            '<p class="small">Older lattice schemes used the good basis as the secret key. In LWE (step 5) the secret is a short vector instead, but the hard problem is the same.</p>' +
+            '<p class="a2-result-big a2-s2-read" aria-live="polite"></p>' +
+            '<p class="small a2-s2-sub"></p>' +
+            '<details class="more"><summary>Is the good key the secret?</summary><div>' +
+              '<p>Older lattice schemes used the good key (the mathematician’s word is <i>basis</i>) as the secret key. In LWE (step 5) the secret is a short vector instead, but the hard problem underneath is the same.</p>' +
+            '</div></details>' +
             '<details class="more"><summary>How can both make the same dots?</summary><div>' +
               '<p>The long arrows are whole-number mixes of the short ones: 7b₁ + 5b₂ and 4b₁ + 3b₂. That mix has determinant 1, so it can be undone, and both tiles have the same area.</p>' +
             '</div></details>' +
@@ -116,44 +121,48 @@
           // 3 — shortest vector
           '<section class="step" data-step="svp">' + tag(3) +
             '<h3>Shortest vector</h3>' +
-            '<p>Find the shortest step between two dots. In two dimensions you can see it at a glance.</p>' +
-            '<div class="actions"><button type="button" class="btn lock a2-find">Find the shortest vector</button></div>' +
-            '<p class="a2-line a2-s3-found" aria-live="polite"></p>' +
-            '<div class="field"><p class="seg-label">Real keys live in hundreds of dimensions</p>' +
-              slider('a2-dim', 0, DIMS.length - 1, st.dimIdx, 'Lattice dimension') +
-              '<p class="a2-line num a2-dim-l"></p></div>' +
-            '<div class="readout a2-s3-read"></div>' +
-            '<p class="small">A rough illustration: brute force with five choices per direction.</p>' +
+            '<p>This means the shortest step between two dots. On a flat grid you see it at once, but real keys have hundreds of directions.</p>' +
+            '<div class="actions"><button type="button" class="btn lock a2-find">Find the shortest step</button></div>' +
+            '<p class="small a2-s3-found" aria-live="polite"></p>' +
+            '<div class="field"><p class="seg-label">Number of directions</p>' +
+              slider('a2-dim', 0, DIMS.length - 1, st.dimIdx, 'Number of directions (dimension)') +
+              '</div>' +
+            '<p class="a2-result-big a2-s3-read"></p>' +
+            '<p class="small a2-dim-l"></p>' +
             '<details class="more"><summary>Is there a faster way?</summary><div>' +
-              '<p>Clever algorithms (sieving, BKZ) beat brute force by a lot, but their best known running time still grows exponentially with the dimension. No known quantum algorithm changes that.</p>' +
+              '<p>The count is a rough illustration: brute force with five choices per direction, 5<sup>n</sup> guesses. Clever algorithms (sieving, BKZ) beat brute force by a lot, but their best known running time still grows exponentially with the dimension. No known quantum algorithm changes that.</p>' +
             '</div></details>' +
           '</section>' +
 
           // 4 — closest point
           '<section class="step" data-step="cvp">' + tag(4) +
             '<h3>Closest point game</h3>' +
-            '<p>Tap the grid to drop a point. Each key rounds it to a dot; the right answer is the closest dot.</p>' +
-            '<div class="actions"><button type="button" class="btn lock a2-drop">Drop 20 targets</button><button type="button" class="link a2-clear">Clear</button></div>' +
-            '<div class="field"><p class="seg-label">Show the rounding of</p><div class="a2-seg-cvp"></div></div>' +
-            '<p class="a2-score" aria-live="polite"></p>' +
-            '<p>A noisy point is a lattice point pushed slightly off. Finding where it came from is this game: easy with the good key, hard with the bad one.</p>' +
-            '<details class="more"><summary>How does a key round?</summary><div>' +
+            '<p>Drop a point anywhere and each key guesses the nearest dot. The good key is almost always right; the bad key often is not.</p>' +
+            '<div class="actions"><button type="button" class="btn lock a2-drop">Drop 20 points</button><button type="button" class="link a2-clear">Clear</button></div>' +
+            '<div class="field"><p class="seg-label">Show the guesses of</p><div class="a2-seg-cvp"></div></div>' +
+            '<p class="a2-result-big a2-score" aria-live="polite"></p>' +
+            '<p class="small">Tip: tap the picture to drop your own point.</p>' +
+            '<details class="more"><summary>How does a key guess?</summary><div>' +
               '<p>Write the point as a mix of the two arrows, then round each amount to a whole number (Babai’s rounding). Short, square arrows keep the error small; long, thin arrows blow it up.</p>' +
+              '<p>A noisy point is a lattice point pushed slightly off. Finding where it came from is this game: easy with the good key, hard with the bad one.</p>' +
             '</div></details>' +
           '</section>' +
 
           // 5 — LWE
           '<section class="step" data-step="lwe">' + tag(5) +
             '<h3>Learning with errors</h3>' +
-            '<p>Publish equations about a secret, each nudged by a tiny error. Without the errors, school algebra finds the secret.</p>' +
-            '<div class="field"><p class="seg-label">Noise ±<span class="num a2-nz">' + st.noise + '</span></p>' +
+            '<p>Publish sums about a secret list of numbers, each off by a tiny error. With no errors, school algebra finds the secret.</p>' +
+            '<div class="field"><p class="seg-label">Noise level <span class="num a2-nz">' + st.noise + '</span></p>' +
               slider('a2-noise', 0, 5, st.noise, 'Noise level') + '</div>' +
-            '<p class="small a2-legend">Each row: a₁s₁ + a₂s₂ + a₃s₃ + a₄s₄ + e = b (mod 97)</p>' +
             '<div class="tbl-wrap a2-eq"><table><thead><tr>' +
               '<th class="n">a₁</th><th class="n">a₂</th><th class="n">a₃</th><th class="n">a₄</th><th class="n">b</th><th class="n a2-e">e</th><th class="a2-chk"><span class="a2-sr">check</span></th>' +
             '</tr></thead><tbody></tbody></table></div>' +
             '<div class="actions"><button type="button" class="btn lock a2-attack">Attack</button><button type="button" class="link a2-show-e">Show the errors</button></div>' +
-            '<p class="a2-result" aria-live="polite"></p>' +
+            '<div class="a2-result" aria-live="polite"></div>' +
+            '<details class="more"><summary>What does a row mean?</summary><div>' +
+              '<p class="a2-legend">a₁s₁ + a₂s₂ + a₃s₃ + a₄s₄ + e = b (mod 97)</p>' +
+              '<p>The attack solves the first four rows exactly as if there were no error, then checks its guess against all twelve.</p>' +
+            '</div></details>' +
             '<details class="more"><summary>Can the owner still decrypt?</summary><div>' +
               '<p>Encrypt one bit by adding up a random set of the public rows. The owner, who knows the secret, removes it and sees if what’s left is near 0 or near 48.</p>' +
               '<div class="a2-seg-bit"></div>' +
@@ -164,13 +173,14 @@
           // 6 — Shor
           '<section class="step" data-step="shor">' + tag(6) +
             '<h3>Shor tries again</h3>' +
-            '<p>Shor’s algorithm wins by interference: waves line up only where a pattern repeats. Noise blurs the repeat, so the spikes fade as the errors grow.</p>' +
-            '<div class="field"><p class="seg-label">Noise ±<span class="num a2-nz">' + st.noise + '</span></p>' +
+            '<p>Shor’s algorithm finds a repeating pattern, which shows up as tall spikes. Noise blurs the pattern, so the spikes fade as the errors grow.</p>' +
+            '<div class="field"><p class="seg-label">Noise level <span class="num a2-nz">' + st.noise + '</span></p>' +
               slider('a2-noise2', 0, 5, st.noise, 'Noise level') + '</div>' +
-            '<div class="readout a2-s6-read"></div>' +
-            '<p class="small">An analogy, not a real attack. Nobody knows a way to turn LWE into a hidden-period problem that Shor’s algorithm can solve. That is why ML-KEM (from Kyber), NIST standard FIPS 203 since August 2024, is believed safe, though not proven safe.</p>' +
-            '<details class="more"><summary>Why is the first bar grey?</summary><div>' +
-              '<p>The bar at y = 0 always lights up whatever the function, so it carries no information.</p>' +
+            '<p class="a2-result-big a2-s6-read" aria-live="polite"></p>' +
+            '<p class="small">An analogy, not a real attack: nobody knows how to turn LWE into a pattern Shor can find. ML-KEM (NIST FIPS 203, August 2024) is believed safe, not proven safe.</p>' +
+            '<details class="more"><summary>What are the bars, and why is the first one grey?</summary><div>' +
+              '<p>Each bar is the chance of one QFT reading y, from 0 to 255 (Q = 256). The bar at y = 0 always lights up whatever the function, so it carries no information.</p>' +
+              '<p>ML-KEM comes from Kyber and became NIST standard FIPS 203 in August 2024.</p>' +
             '</div></details>' +
           '</section>' +
 
@@ -198,7 +208,7 @@
       svpFound: false,          // step 3
       dimIdx: DIMS.length - 1,  // step 3, starts at 512
       targets: [],              // step 4: {p, t0, good, bad, truth, goodOK, badOK}
-      cvpShow: 'bad',           // step 4: which basis's lines are drawn
+      cvpShow: 'bad',           // step 4: which key's guesses (and arrows) are drawn
       noise: 2,                 // steps 5 and 6 (synced)
       showErrors: false,        // step 5
       attack: null,             // step 5: last attack result
@@ -211,7 +221,7 @@
       stage: $('.a2-stage', root), lat: $('.a2-lat', root), charts: $('.a2-charts', root),
       capL: $('.a2-cap-l', root), capR: $('.a2-cap-r', root),
       s1read: $('.a2-s1-read', root), warn: $('.a2-warn', root),
-      s2read: $('.a2-s2-read', root), s3found: $('.a2-s3-found', root), s3read: $('.a2-s3-read', root),
+      s2read: $('.a2-s2-read', root), s2sub: $('.a2-s2-sub', root), s3found: $('.a2-s3-found', root), s3read: $('.a2-s3-read', root),
       dim: $('#a2-dim', root), dimL: $('.a2-dim-l', root), find: $('.a2-find', root),
       score: $('.a2-score', root), noise: $('#a2-noise', root), noise2: $('#a2-noise2', root),
       eq: $('.a2-eq', root), tbody: $('.a2-eq tbody', root), result: $('.a2-result', root),
@@ -232,10 +242,11 @@
       lattice: { grid: 1, cell: 0.7, dots: 1, arrows: 1, svp: 0, cvp: 0, lwe: 0 },
       basis:   { grid: 0, cell: 1, dots: 1, arrows: 1, svp: 0, cvp: 0, lwe: 0 },
       svp:     { grid: 0, cell: 0, dots: 1, arrows: 0, svp: 1, cvp: 0, lwe: 0 },
-      cvp:     { grid: 0, cell: 0, dots: 1, arrows: 0, svp: 0, cvp: 1, lwe: 0 },
+      cvp:     { grid: 0, cell: 0, dots: 1, arrows: 0.85, svp: 0, cvp: 1, lwe: 0 },
       lwe:     { grid: 0, cell: 0, dots: 0, arrows: 0, svp: 0, cvp: 0, lwe: 1 },
       shor:    { grid: 0, cell: 0, dots: 0, arrows: 0, svp: 0, cvp: 0, lwe: 0 },
     };
+    const CVP_BOX = { x0: -8.5, x1: 8.5, y0: -8.5, y1: 8.5 };   // where step 4 drops its points
     const V = {
       cam: regionFor('lattice'),          // visible world region {x0,x1,y0,y1}
       dotB: copyB(GOOD),                  // basis that generates the dots
@@ -248,6 +259,7 @@
       hoverTip: -1, dragTip: -1,
       T: { s: 1, ox: 0, oy: 0, w: 1, h: 1 }, // last world->screen transform
     };
+    window.Act2.view = V;   // read-only, for tests
 
     /* ---------------- tweens that can be superseded ---------------- */
     const tokens = {};
@@ -270,7 +282,11 @@
       }
       if (step === 'basis') return bbox([[-3, -3], [0, 0], BAD[0], BAD[1], [BAD[0][0] + BAD[1][0], BAD[0][1] + BAD[1][1]]], 1.5);
       if (step === 'svp') return { x0: -6.5, x1: 6.5, y0: -6.5, y1: 6.5 };
-      if (step === 'cvp') return { x0: -8.5, x1: 8.5, y0: -8.5, y1: 8.5 };
+      if (step === 'cvp') {
+        // the arrows of the selected key must fit too (the bad key's are long)
+        if (!state || state.cvpShow !== 'bad') return Object.assign({}, CVP_BOX);
+        return bbox([[CVP_BOX.x0, CVP_BOX.y0], [CVP_BOX.x1, CVP_BOX.y1], BAD[0], BAD[1]], 1.5);
+      }
       return { x0: -10.5, x1: 10.5, y0: -10.5, y1: 10.5 };
     }
     function moveCamera(step, ms) {
@@ -312,16 +328,20 @@
       const S = toS(v), O = toS([0, 0]);
       const d = Math.hypot(S[0] - O[0], S[1] - O[1]) || 1;
       const ux = (S[0] - O[0]) / d, uy = (S[1] - O[1]) / d;
-      ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = color;
+      const x = S[0] + ux * 18, y = S[1] + uy * 18;
+      ctx.save(); ctx.globalAlpha *= alpha;
       ctx.font = '600 13px ' + C.mono; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(text, S[0] + ux * 18, S[1] + uy * 18); ctx.restore();
+      const w = ctx.measureText(text).width + 10;
+      ctx.fillStyle = C.zone; ctx.beginPath(); roundRect(ctx, x - w / 2, y - 10, w, 20, 6); ctx.fill();
+      ctx.fillStyle = color; ctx.fillText(text, x, y + 0.5); ctx.restore();
     }
     function pill(ctx, x, y, text, color) {
       ctx.save(); ctx.font = '600 12.5px ' + C.mono;
       const w = ctx.measureText(text).width + 14, h = 22;
       x = clamp(x, 6 + w / 2, V.T.w - 6 - w / 2); y = clamp(y, 6 + h / 2, V.T.h - 46);
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.fillStyle = '#ffffff';
       ctx.beginPath(); roundRect(ctx, x - w / 2, y - h / 2, w, h, 11); ctx.fill();
+      ctx.strokeStyle = UI.alpha(color, 0.25); ctx.lineWidth = 1; ctx.stroke();
       ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y + 0.5);
       ctx.restore();
     }
@@ -541,8 +561,10 @@
     /* ================================================================ */
 
     /** Tween dots/arrows to a basis. Jumps if the tween would pass through a flat basis. */
+    let arrowGoal = copyB(GOOD);   // where the arrows are heading (end of the current morph)
     function morphBasis(dotTo, arrowTo, ms) {
       const d0 = copyB(V.dotB), a0 = copyB(V.arrowB);
+      arrowGoal = copyB(arrowTo);
       const flipD = Math.sign(det2(d0)) !== Math.sign(det2(dotTo));
       if (flipD) { V.dotB = copyB(dotTo); }
       anim('basis', ms, UI.ease.inOut, (t) => {
@@ -556,39 +578,61 @@
       anim('layers', ms, UI.ease.inOut, (t) => { for (const k in target) V.layer[k] = lerp(from[k], target[k], t); });
     }
 
+    /** The arrows each step shows: always the key the reader selected. null = no arrows. */
+    function arrowsFor(step) {
+      if (step === 'lattice') return state.userBasis;
+      if (step === 'basis') return state.basisMode === 'bad' ? BAD : GOOD;
+      if (step === 'cvp') return state.cvpShow === 'bad' ? BAD : GOOD;
+      return null;
+    }
+    /** Point dots and arrows at what the active step needs. */
+    function syncBasis(ms) {
+      const dots = state.step === 'lattice' ? state.userBasis : GOOD;
+      morphBasis(dots, arrowsFor(state.step) || arrowGoal, ms);   // hidden arrows keep their shape while they fade
+    }
+
+    const FADE = 250;   // scene cross-fade: short, so no ghost of the last step lingers
+
     const CAPS = {
-      lattice: ['Drag the tips of b₁ and b₂', ''],
-      basis: ['Same dots, two descriptions', 'tile area 10'],
-      svp: ['Which dot is closest to the origin?', ''],
-      cvp: ['○ target  ·  blue: right  ·  red dashes: wrong guess', ''],
-      lwe: ['Rings: the clean lattice  ·  dots: what is published', ''],
-      shor: ['Probability of each QFT reading y (Q = 256)', ''],
+      lattice: 'Shaded: one tile of the grid',
+      basis: 'Same dots, two keys',
+      svp: 'Which dot is closest to the centre?',
+      cvp: '○ your point · blue: right guess · red dashes: wrong guess',
+      lwe: 'Rings: true dots · blue: what gets published',
+      shor: 'Chance of each reading',
     };
     function setCap() {
-      const c = CAPS[state.step] || ['', ''];
-      el.capL.textContent = c[0];
-      let r = c[1];
+      let l = CAPS[state.step] || '', r = '';
+      if (state.step === 'basis') r = state.basisMode === 'good' ? 'good key' : 'bad key';
       if (state.step === 'cvp') r = state.cvpShow === 'good' ? 'good key' : 'bad key';
-      if (state.step === 'lwe') r = 'noise ±' + state.noise;
-      if (state.step === 'svp' && state.svpFound) { el.capL.textContent = 'Dashed circle: no dot is closer to the origin'; r = 'n = 2'; }
+      if (state.step === 'lwe') r = 'noise level ' + state.noise;
+      if (state.step === 'svp' && state.svpFound) l = 'Dashed circle: no dot is closer';
+      el.capL.textContent = l;
       el.capR.textContent = r;
+    }
+
+    /* timers that make a step show something even if the reader only scrolls */
+    const autoTimers = {};
+    function later(key, ms, fn) {
+      clearTimeout(autoTimers[key]);
+      autoTimers[key] = setTimeout(() => { autoTimers[key] = 0; fn(); }, UI.reduced ? Math.min(ms, 50) : ms);
     }
 
     /** Called by UI.scrolly whenever a new step becomes active. */
     function onStep(name) {
       state.step = name;
-      setLayers(LAYERS[name], 700);
+      setLayers(LAYERS[name], FADE);
       moveCamera(name);
-      if (name === 'lattice') morphBasis(state.userBasis, state.userBasis, 700);
-      else {
-        const arrows = name === 'basis' && state.basisMode === 'bad' ? BAD : GOOD;
-        morphBasis(GOOD, arrows, 700);
-      }
+      syncBasis(700);
       el.charts.classList.toggle('is-on', name === 'shor');
       el.lat.style.touchAction = name === 'lattice' ? 'none' : 'manipulation';
       el.lat.style.cursor = name === 'cvp' ? 'crosshair' : '';
-      el.lat.setAttribute('aria-label', name === 'cvp' ? 'Lattice: tap to drop a target point' : name === 'lwe' ? 'Lattice points blurred by noise' : 'Lattice of dots');
+      el.lat.setAttribute('aria-label', name === 'cvp' ? 'Grid of dots: tap to drop a point' : name === 'lwe' ? 'Grid dots pushed off by noise' : 'Grid of dots');
       if (name === 'shor') refreshCharts(false);
+      // never a dead panel: each step shows a result shortly after it becomes active
+      if (name === 'svp' && !state.svpFound) later('svp', 1400, () => { if (state.step === 'svp' && !state.svpFound) findSVP(); });
+      if (name === 'cvp' && !state.targets.length && !autoDropped) { autoDropped = true; dropTargets(8, 90); }
+      if (name === 'lwe' && !state.attack && !attackRunning) later('lwe', 700, () => { if (state.step === 'lwe' && !state.attack && !attackRunning) runAttack(); });
       setCap();
       kick();
     }
@@ -596,7 +640,8 @@
     /* ---------- step 1: drag the basis ---------- */
     function renderS1() {
       const B = state.userBasis;
-      el.s1read.innerHTML = 'b₁ = ' + vec(B[0]) + ' · b₂ = ' + vec(B[1]) + ' · tile area <b>' + Math.abs(det2(B)) + '</b>';
+      el.s1read.innerHTML = 'Tile size <b class="lock num">' + Math.abs(det2(B)) + '</b>' +
+        '<span class="a2-result-sub">arrows <span class="num">' + vec(B[0]) + '</span> and <span class="num">' + vec(B[1]) + '</span></span>';
     }
     function nearestTip(ev) {
       const r = el.lat.getBoundingClientRect(), px = ev.clientX - r.left, py = ev.clientY - r.top;
@@ -661,41 +706,43 @@
     });
     $('.a2-reset', root).addEventListener('click', () => {
       state.userBasis = copyB(GOOD); el.warn.hidden = true; renderS1();
-      if (state.step === 'lattice') { morphBasis(GOOD, GOOD, 600); moveCamera('lattice', 700); }
+      if (state.step === 'lattice') { syncBasis(600); moveCamera('lattice', 700); }
     });
     renderS1();
 
     /* ---------- step 2: good vs bad basis ---------- */
     function renderS2() {
-      const B = state.basisMode === 'good' ? GOOD : BAD;
-      el.s2read.innerHTML =
-        '<div><b class="num' + (state.basisMode === 'good' ? ' lock' : '') + '">' + len(B[0]).toFixed(2) + '</b><span>length of b₁</span></div>' +
-        '<div><b class="num' + (state.basisMode === 'good' ? ' lock' : '') + '">' + len(B[1]).toFixed(2) + '</b><span>length of b₂</span></div>' +
-        '<div><b class="num">' + Math.abs(det2(B)) + '</b><span>tile area, same for both</span></div>';
+      const good = state.basisMode === 'good', B = good ? GOOD : BAD;
+      const a = Math.round(len(B[0])), b = Math.round(len(B[1]));
+      el.s2read.innerHTML = (good ? 'Good key' : 'Bad key') + ': arrows <b class="num' + (good ? ' lock' : '') + '">' +
+        (a === b ? a : a + ' and ' + b) + '</b> long';
+      el.s2sub.textContent = 'Tile size ' + Math.abs(det2(B)) + ' for both keys, and the same dots.';
     }
-    UI.seg($('.a2-seg-basis', root), [{ value: 'good', label: 'Good basis' }, { value: 'bad', label: 'Bad basis' }], state.basisMode, (v) => {
+    UI.seg($('.a2-seg-basis', root), [{ value: 'good', label: 'Good key' }, { value: 'bad', label: 'Bad key' }], state.basisMode, (v) => {
       state.basisMode = v; renderS2();
-      if (state.step === 'basis') morphBasis(GOOD, v === 'bad' ? BAD : GOOD, 950);
+      if (state.step === 'basis') { syncBasis(950); setCap(); }
     });
     renderS2();
 
     /* ---------- step 3: shortest vector + dimension ---------- */
-    el.find.addEventListener('click', () => {
+    function findSVP() {
+      if (state.svpFound) return;
+      clearTimeout(autoTimers.svp);
       state.svpFound = true;
       V.svpT0 = now();
       el.find.disabled = true;
       setCap();
-      el.s3found.innerHTML = 'Shortest vector ' + vec(SV.vector) + ', length <b class="num lock">' + SV.length.toFixed(2) + '</b>. Easy, in 2D.';
+      el.s3found.innerHTML = 'Found it on the flat grid: length <b class="num lock">' + SV.length.toFixed(2) + '</b>. Easy here.';
       kick();
-    });
+    }
+    el.find.addEventListener('click', findSVP);
     function renderS3() {
       const n = DIMS[state.dimIdx];
       const lg = n * LG5;                 // log10(5^n), computed directly so 5^512 never overflows
       const tt = timeText(lg - 9);        // 10^9 checks per second
-      el.dimL.innerHTML = 'n = <b>' + n + '</b>' + (n === 512 ? ' <span class="lock">· ML-KEM-512 size</span>' : '') + (n === 2 ? ' · the picture' : '');
-      el.s3read.innerHTML =
-        '<div><b class="num">' + sci(lg) + '</b><span>points to check</span></div>' +
-        '<div><b class="num">' + tt[0] + '</b><span>' + tt[1] + '</span></div>';
+      el.s3read.innerHTML = '<span class="num">' + n + '</span> directions: <b class="num lock">' + sci(lg) + '</b> guesses';
+      el.dimL.innerHTML = (n === 512 ? 'The size used by ML-KEM-512. ' : n === 2 ? 'The flat grid in the picture. ' : '') +
+        'Time: <b class="num">' + tt[0] + '</b> ' + tt[1] + '.';
     }
     el.dim.addEventListener('input', () => { state.dimIdx = +el.dim.value; renderS3(); });
     renderS3();
@@ -714,19 +761,22 @@
     }
     function renderScore() {
       const n = state.targets.length;
-      if (!n) { el.score.innerHTML = '<span class="small">No targets yet.</span>'; return; }
+      if (!n) { el.score.innerHTML = '<span class="a2-result-sub">No points yet. Press Drop, or tap the picture.</span>'; return; }
       const g = state.targets.filter((T) => T.goodOK).length, b = state.targets.filter((T) => T.badOK).length;
-      el.score.innerHTML = '<span class="lock">Good key:</span> <b class="num">' + g + '</b> of <span class="num">' + n + '</b></span> right' +
-        ' <span class="a2-dot">·</span> Bad key: <b class="num">' + b + '</b> of <span class="num">' + n + '</span> right';
+      el.score.innerHTML = 'Good key <b class="num lock">' + g + '/' + n + '</b><span class="a2-dot">·</span>bad key <b class="num">' + b + '/' + n + '</b>' +
+        '<span class="a2-result-sub">right guesses</span>';
     }
-    $('.a2-drop', root).addEventListener('click', () => {
-      const r = L.rng(1000 + seedCounter++), box = regionFor('cvp'), m = 1.5, pts = [];
-      for (let i = 0; i < 20; i++) pts.push([+(lerp(box.x0 + m, box.x1 - m, r())).toFixed(2), +(lerp(box.y0 + m, box.y1 - m, r())).toFixed(2)]);
-      addTargets(pts, 70);
-    });
+    let autoDropped = false;
+    function dropTargets(count, stagger) {
+      const r = L.rng(1000 + seedCounter++), box = CVP_BOX, m = 1.5, pts = [];
+      for (let i = 0; i < count; i++) pts.push([+(lerp(box.x0 + m, box.x1 - m, r())).toFixed(2), +(lerp(box.y0 + m, box.y1 - m, r())).toFixed(2)]);
+      addTargets(pts, stagger);
+    }
+    $('.a2-drop', root).addEventListener('click', () => { autoDropped = true; dropTargets(20, 70); });
     $('.a2-clear', root).addEventListener('click', () => { state.targets = []; renderScore(); cv.draw(); });
     UI.seg($('.a2-seg-cvp', root), [{ value: 'good', label: 'Good key' }, { value: 'bad', label: 'Bad key' }], state.cvpShow, (v) => {
       state.cvpShow = v; setCap();
+      if (state.step === 'cvp') { syncBasis(450); moveCamera('cvp', 450); }   // arrows always match the selected key
       const from = V.cvpMix, to = v === 'bad' ? 1 : 0;
       anim('cvpMix', 450, UI.ease.inOut, (t) => { V.cvpMix = lerp(from, to, t); });
     });
@@ -741,10 +791,17 @@
         '<td class="n a2-b">' + pub.b[i] + '</td><td class="n a2-e">' + (pub.e[i] > 0 ? '+' : '') + String(pub.e[i]).replace('-', '−') + '</td><td class="a2-chk"></td></tr>'
       ).join('');
     }
-    function resetAttack() { runId++; state.attack = null; el.result.innerHTML = ''; el.attackBtn.disabled = false; }
+    let attackRunning = false;
+    const IDLE = '<p class="a2-result-sub">Press Attack to try school algebra on these rows.</p>';
+    function resetAttack() {
+      runId++; attackRunning = false; state.attack = null; el.result.innerHTML = IDLE; el.attackBtn.disabled = false;
+      if (state.step === 'lwe') later('lwe', 900, () => { if (state.step === 'lwe' && !state.attack && !attackRunning) runAttack(); });
+    }
     const wait = (ms) => new Promise((res) => setTimeout(res, UI.reduced ? 0 : ms));
     async function runAttack() {
       const id = ++runId;
+      clearTimeout(autoTimers.lwe);
+      attackRunning = true;
       el.attackBtn.disabled = true;
       el.result.innerHTML = '';
       const rows = Array.from(el.tbody.querySelectorAll('tr'));
@@ -753,11 +810,11 @@
       // which 4 consecutive rows the solver used (same search as LWE.attack)
       let start = 0;
       for (; start + pub.n <= pub.m; start++) if (L.solveMod(pub.A.slice(start, start + pub.n), pub.b.slice(start, start + pub.n), pub.q)) break;
-      el.result.innerHTML = '<span class="small">Solving the first ' + pub.n + ' equations exactly…</span>';
+      el.result.innerHTML = '<p class="a2-result-sub">Solving ' + pub.n + ' rows as if there were no errors…</p>';
       for (let k = 0; k < pub.n; k++) { if (id !== runId) return; rows[start + k].classList.add('is-used'); await wait(260); }
       if (id !== runId) return;
       const guess = res.guess || [];
-      el.result.innerHTML = '<span class="small">Guess s = <span class="num">' + vec(guess) + '</span>. Checking all ' + pub.m + ' rows…</span>';
+      el.result.innerHTML = '<p class="a2-result-sub">Guess <span class="num">' + vec(guess) + '</span>. Checking all ' + pub.m + ' rows…</p>';
       await wait(300);
       for (let i = 0; i < pub.m; i++) {
         if (id !== runId) return;
@@ -770,10 +827,12 @@
       }
       if (id !== runId) return;
       state.attack = res;
-      const tail = '<br><span class="small">Guess <span class="num">' + vec(guess) + '</span> · real secret <span class="num">' + vec(pub.s) + '</span></span>';
+      attackRunning = false;
+      const tail = '<p class="a2-result-sub">' + res.consistent + ' of ' + res.total + ' rows check out · guess <span class="num">' + vec(guess) +
+        '</span> · real secret <span class="num">' + vec(pub.s) + '</span></p>';
       el.result.innerHTML = res.matchesSecret
-        ? '<span class="status-ok">Secret found</span>' + (state.noise > 0 ? ' <span class="small">(lucky: the rows it used had no error)</span>' : '') + tail
-        : '<span class="status-bad">Wrong guess: ' + res.consistent + ' of ' + res.total + ' equations hold</span>' + tail;
+        ? '<p class="a2-result-big"><span class="status-ok">Secret found</span>' + (state.noise > 0 ? ' <span class="a2-lucky">(lucky: the rows it used had no error)</span>' : '') + '</p>' + tail
+        : '<p class="a2-result-big"><span class="status-bad">Wrong guess</span></p>' + tail;
       el.attackBtn.disabled = false;
     }
     el.attackBtn.addEventListener('click', runAttack);
@@ -806,7 +865,7 @@
     }
     el.noise.addEventListener('input', () => setNoise(+el.noise.value));
     el.noise2.addEventListener('input', () => setNoise(+el.noise2.value));
-    renderTable(); renderDec();
+    renderTable(); renderDec(); el.result.innerHTML = IDLE;
 
     /* ---------- step 6: Shor tries again ---------- */
     const probCache = {};
@@ -824,9 +883,8 @@
     const chartNoisy = UI.bars($('.a2-c-noisy', root), chartOpts(probs(state.noise), C.lock));
     function renderS6() {
       const pc = L.peakiness(clean), pn = L.peakiness(probs(state.noise));
-      el.s6read.innerHTML =
-        '<div><b class="num">' + pc.toFixed(1) + '×</b><span>tallest spike, no noise</span></div>' +
-        '<div><b class="num lock">' + pn.toFixed(1) + '×</b><span>with noise ±' + state.noise + '</span></div>';
+      el.s6read.innerHTML = 'Tallest spike <b class="num">' + Math.round(pc) + '×</b> → <b class="num lock">' + Math.round(pn) + '×</b>' +
+        '<span class="a2-result-sub">no noise → noise level ' + state.noise + ', compared with a flat spread</span>';
     }
     function refreshCharts(animate) {
       renderS6();
