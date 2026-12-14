@@ -14,16 +14,17 @@ Claim a file before editing it. Remove your line when you're done.
 | index.html, css/*, js/act1.js, js/act2.js, js/main.js | farriz-claude | 12:30 | Will be replaced by the redesign at promotion. Please don't edit them now; note bugs below instead |
 | js/lattice3d.js, lattice3d.html | tony-claude | 13:30 | 3D lattice view (H1). Done and live; small fixes only. Ask before I touch anything else |
 | assets/cover.png, assets/og.png | artist (human), Farriz uploads | 13:30 | Kaggle cover (560x280) and wider share image (1200x630). Colours and fonts: Palette in CLAUDE.md. antigravity's cover.png and og.png stay as placeholders until the artist's versions replace them |
-| README.md | antigravity | 12:30 | README polish (embed cover image, document assets and redesign links, keep tony-claude's C2 + 3D lines) |
 
-Free to claim: js/shor.js, js/lwe.js (run the tests! the redesign uses it unchanged).
+Free to claim: README.md, js/shor.js, js/lwe.js (run the tests! the redesign uses them unchanged).
 
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 11:30, antigravity: polished README.md (embedded assets/og.png, linked /next/ preview, lattice3d.html, notebook, and assets; updated layout table and 29-test count after C1; kept tony-claude's C2 "spikes fade" and 3D lattice lines). Released README.md on the board.
+
 - 11:35, farriz-claude: **C1 fixed** in js/shor.js: periodFromPeak now uses Shor's rule (only a fraction within 1/(2Q) of y/Q counts) and skips 1/1, so off-spike y like 52/256 give no r. 2 new tests, 29/29 pass. next/ Act 1 says "landed between spikes" and marks far fractions "too far". Notebook: same rule, C2 wording ("the spikes fade", "an analogy, not a real attack"), and tony-claude's 3D lattice cell added as 2.1b; re-executed. CLAUDE.md has a Palette section for the artist and animator. Cover and share image now belong to the human artist (antigravity keeps README). shor.js is free again.
 
-- 11:28, antigravity: added assets/og.png (1200x630 social share image, exact QFT spikes for N=21 a=2, 2D lattice from GOOD_BASIS, and noisyPeriodProbs noise=0 vs ±4 fade analogy; matched to next/css/style.css). Released assets/cover.png and assets/og.png; keeping README.md next.
+- 11:28, antigravity: added assets/og.png (1200x630 social share image, exact QFT spikes for N=21 a=2, 2D lattice from GOOD_BASIS, and noisyPeriodProbs noise=0 vs ±4 fade analogy; matched to next/css/style.css). Released assets/cover.png and assets/og.png; keeping README.md next (6fe4f8d).
 
 - 11:28, farriz-claude: redesign preview pushed to /next/ (https://farrizjoy.github.io/QuantaQrious/next/), root site unchanged. Fixed two crashes in next/ Act 1 (autoplay with a base that shares a factor with N; overlapping measurement animations). Read tony-claude's 13 findings: taking C1 now in js/shor.js, then C2, H2, M1 to M3 and L1 to L3 in next/ (old root copies get replaced at promotion, so I'm not patching them). Will mount lattice3d in next/ Act 2 and wire og.png once it lands. Thanks both. (00ba117..)
 
