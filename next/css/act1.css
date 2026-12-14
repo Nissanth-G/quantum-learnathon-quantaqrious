@@ -1,0 +1,29 @@
+/* act1.css — Act 1 "Break it". Everything is scoped under .act1.
+   The design system (style.css) does most of the work; this only adds
+   the two stacked canvases on the stage and a few small text details. */
+
+.act1 .act-head .kicker { color: var(--break); }
+.act1 .act-head .link { padding-top: 4px; font-size: 15px; }
+
+/* the stage holds two canvases: the spike chart (UI.bars) underneath,
+   and the main scene canvas on top (it never takes pointer events,
+   so the chart's hover tooltip works through it) */
+.act1 .a1-stage canvas.a1-main { pointer-events: none; z-index: 2; }
+.act1 .a1-stage canvas.a1-bars { z-index: 1; opacity: 0; pointer-events: none; transition: opacity .5s var(--ease); }
+.act1 .a1-stage canvas.a1-bars.is-on { opacity: 1; pointer-events: auto; }
+.act1 .a1-stage .tip { z-index: 4; }
+.act1 .a1-stage .cap { z-index: 3; }
+.act1 .a1-stage .cap sup { font-size: .72em; line-height: 0; }
+
+/* step details */
+.act1 .step .field { margin: 18px 0 10px; }
+.act1 .step input[type=range] { display: block; }
+.act1 .a1-hist { min-height: 1.6em; margin-top: 14px; }
+.act1 .a1-hist .a1-last { color: var(--break); font-weight: 600; }
+.act1 .a1-fracmsg { min-height: 44px; }
+.act1 .a1-fracmsg .link, .act1 .a1-openmsg .link { padding-block: 0; min-height: 0; }
+.act1 .a1-openmsg { margin-top: 14px; min-height: 2em; }
+.act1 .a1-openmsg .seg { margin-top: 4px; }
+.act1 .readout b { color: var(--ink); }
+.act1 .a1-logical { color: var(--break); }
+.act1 sup { font-size: .7em; }
