@@ -25,7 +25,7 @@ Track 4: Post-Quantum Cryptography
 
 ## Video
 
-[Farriz uploads media/lattice-video.mp4 to YouTube and pastes the link here]
+https://youtu.be/WsooE6rqpXM
 
 ## Project description
 
@@ -60,6 +60,7 @@ Digital twin bonus: the event's theme is "Quantum Learning with Digital Twins ba
 
 - Live site: https://farrizjoy.github.io/QuantaQrious/ (no login)
 - Code: https://github.com/farrizjoy/QuantaQrious
+- Video: https://youtu.be/WsooE6rqpXM
 - Kaggle notebook: https://www.kaggle.com/code/farrizj/lattice-shor-vs-lattice-cryptography
 
 ## Project files

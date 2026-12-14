@@ -9,11 +9,11 @@ Click the preview above to open the live explainer at [https://farrizjoy.github.
 > **Accuracy note:** RSA is not broken today. Every probability chart in this project is computed exactly from `js/shor.js` and `js/lwe.js`, with no faked curves. We explain QFT period finding using wave interference. We describe ML-KEM (NIST FIPS 203, August 2024) as believed to be quantum-resistant, because no known quantum algorithm solves LWE efficiently.
 
 
-**Watch the video:** [media/lattice-video.mp4](media/lattice-video.mp4)
+**Watch the video:** [on YouTube](https://youtu.be/WsooE6rqpXM) (file: [media/lattice-video.mp4](media/lattice-video.mp4))
 
 ## Submission checklist (Farriz)
 
-- [ ] Upload media/lattice-video.mp4 to YouTube and paste the link into the Video field.
+- [x] Upload media/lattice-video.mp4 to YouTube (https://youtu.be/WsooE6rqpXM) and paste the link into the Video field.
 - [ ] Make the Kaggle notebook public.
 - [ ] Attach the cover, media/cover.png.
 - [ ] Press Submit.
