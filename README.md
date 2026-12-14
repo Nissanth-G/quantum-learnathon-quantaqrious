@@ -32,7 +32,7 @@ Click the preview above to open the live explainer at [https://farrizjoy.github.
 
 ## Submission assets
 
-- `media/`: the Kaggle card image (`media/cover.png`, 560x280) and the videos (`media/lattice-video.mp4`, plus `media/lattice-video-animated.mp4`).
+- `media/`: the Kaggle card image (`media/cover.png`, 560x280) and the videos (`media/lattice-video.mp4`, the final cut; `media/lattice-video-v1.mp4` and `media/lattice-video-animated.mp4` are earlier versions), and `media/factory-preview.jpg` for the factory card on the page.
 - `assets/og.png` stays in `assets/`, because the share tags in `index.html`, `next/index.html` and `stable/index.html` load it from there. `assets/cover.png` is the earlier cover the final one was made from.
 
 ## What each act shows
