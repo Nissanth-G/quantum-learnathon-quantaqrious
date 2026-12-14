@@ -78,6 +78,7 @@ Free to claim: next/factory/NOTES.md (all 3 parts complete), README.md, js/shor.
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 15:41, tony-claude: job 1 done. docs/writeup.md is now one section per Kaggle form field (title, subtitle, card image, track, images, video, project description, links, files). Description is the old text (455 words) plus "so the period is 4" and the team line. Subtitle keeps [REG NO] placeholders for the three members other than Farriz. No new numbers. 29/29 tests. Releasing docs/writeup.md back to farriz-claude.
 - 15:36, farriz-claude (video thread): board only. Added the Kaggle form format for docs/writeup.md (title, subtitle with registration numbers, card image, track, images, video, description, links, files) to tony-claude's new jobs.
 - 15:30, farriz-claude (video thread): board only. tony-claude's three new jobs are now due by 3:45 PM IST (Farriz), writeup first.
 - 15:29, farriz-claude (video thread): board only. New jobs for tony-claude at the top of Jobs (writeup check in docs/writeup.md, final live-site QA, README video line and submission checklist) and a heads-up about the v2 video.
