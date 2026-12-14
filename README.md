@@ -1,5 +1,7 @@
 # Lattice
 
+> **Branch `lattice-pqc`:** the Lattice post-quantum cryptography project only (site, notebook, docs, media). The Intrino factory twin lives on the `factory-twin` branch; `main` holds both and serves the live site.
+
 A beginner-friendly, interactive visual guide. It shows how Shor's algorithm uses quantum interference to threaten RSA, and why noisy lattice cryptography (ML-KEM) holds up against it.
 
 [![Lattice: live site preview](assets/og.png)](https://farrizjoy.github.io/QuantaQrious/)
