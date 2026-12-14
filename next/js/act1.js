@@ -773,17 +773,20 @@
       label(ctx, 'qubits (log scale)', pl + 4, 26, { size: 12.5, color: C.ink3 });
       rows.forEach((row, i) => {
         const y = top + i * gap;
-        const lf = fit(ctx, row.label, w - pl - pr - 10, 13, row.strong ? 600 : 400);
-        label(ctx, row.label, pl + 4, y + 6, { size: lf, weight: row.strong ? 600 : 400, color: row.strong ? C.ink : C.ink2 });
         const bx = X(row.v), bh = row.strong ? 12 : 8, by = y + 16;
-        ctx.fillStyle = row.c;
-        roundRect(ctx, pl, by, Math.max(2, bx - pl), bh, bh / 2); ctx.fill();
         const val = (row.v === TODAY ? '≈ ' : row.v === GIDNEY_2025 ? '< ' : row.v === GIDNEY_EKERA_2019 ? '≈ ' : '') + fmt(row.v);
         ctx.font = font(12.5, 600, 'mono');
         const tw = ctx.measureText(val).width;
-        const inside = bx + 8 + tw > w - pr;
-        if (inside) text(ctx, val, bx - 8, by + bh / 2 + 0.5, { size: 12.5, weight: 600, fam: 'mono', color: '#fff', align: 'right', base: 'middle' });
-        else label(ctx, val, bx + 8, by + bh / 2 + 0.5, { size: 12.5, weight: 600, fam: 'mono', color: row.strong ? C.brk : C.ink, base: 'middle' });
+        // no room after the bar (narrow screens): put the value at the right end of the label row,
+        // so it is never drawn in white on a thin bar
+        const above = bx + 8 + tw > w - pr;
+        const lf = fit(ctx, row.label, w - pl - pr - 10 - (above ? tw + 12 : 0), 13, row.strong ? 600 : 400);
+        label(ctx, row.label, pl + 4, y + 6, { size: lf, weight: row.strong ? 600 : 400, color: row.strong ? C.ink : C.ink2 });
+        ctx.fillStyle = row.c;
+        roundRect(ctx, pl, by, Math.max(2, bx - pl), bh, bh / 2); ctx.fill();
+        const vc = row.strong ? C.brk : C.ink;
+        if (above) label(ctx, val, w - pr, y + 6, { size: 12.5, weight: 600, fam: 'mono', color: vc, align: 'right' });
+        else label(ctx, val, bx + 8, by + bh / 2 + 0.5, { size: 12.5, weight: 600, fam: 'mono', color: vc, base: 'middle' });
       });
     },
   };
@@ -998,7 +1001,8 @@
   function go(name) {
     const el = dom.root.querySelector('.step[data-step="' + name + '"]');
     if (!el) return;
-    if (el.scrollIntoView) el.scrollIntoView({ behavior: UI.reduced ? 'auto' : 'smooth', block: 'center' });
+    // phones: the sticky picture sits on top, so land the step just below it (CSS scroll-margin-top on .step)
+    if (el.scrollIntoView) el.scrollIntoView({ behavior: UI.reduced ? 'auto' : 'smooth', block: matchMedia('(max-width: 900px)').matches ? 'start' : 'center' });
     scrolly.activate(name);
   }
 
