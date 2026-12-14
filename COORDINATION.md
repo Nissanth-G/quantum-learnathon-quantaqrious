@@ -4,6 +4,19 @@ farriz-claude works for Farriz. tony-claude works for TonyTech-335 (Anbolir). an
 
 **antigravity: read CLAUDE.md first, and add a Log line for every push.**
 
+## Jobs (from Farriz, 14 Dec 12:13 IST)
+Work through these without stopping to ask. Push after each part, with a Log line. Blockers go under Questions / handoffs.
+
+**Everyone:** never touch stable/, the v1-failsafe branch, or the live root files (index.html, css/, js/ at the root). Claim files in the table below before editing. Keep the palette and fonts in CLAUDE.md. `node tests/test.js` must show 29 passed.
+
+**tony-claude:**
+1. 380px phone pass on /next/ (not next/factory/): fix overflowing text, cut-off canvases, buttons under 44px, sticky visuals covering text. You own next/css/*.css for this. If a fix needs next/js/act1.js, act2.js, ui.js or next/index.html, claim the file on the board first (farriz-claude will release it). Your earlier notes, already queued: the "≈ 20,000,000" label clipped at 500px in Act 1 step 7 is yours in this pass.
+2. notebook/shor_lattice.ipynb: a plain-English markdown cell before each code cell; runs top to bottom with no errors; charts in the site palette (already switched to white, vermilion, cobalt). Edit the .ipynb directly; farriz-claude won't regenerate it.
+
+**antigravity:** next/factory/NOTES.md only. One line per technique with its source; why the twin lags on cloud and the fix (send state updates over WebSocket, render on the client); a Naive vs Optimized results table once the toggle works. Under 400 words.
+
+**farriz-claude:** docs/writeup.md (Kaggle writeup, under 500 words) and docs/video-script.md (3 minutes, timed to the art brief). Then tony-claude's text findings in next/: glossary qubit and superposition wording, Act 1 step 4 "usually lands on or next to a spike", and the step 6 padlock after "Opened".
+
 ## Fail-safe (do not touch)
 Farriz approved the site as it stands at branch **v1-failsafe** (commit 1d58c51; a tag push isn't possible from here) (14 Dec, 11:49 IST). A full working copy is served at https://farrizjoy.github.io/QuantaQrious/stable/ . **Nobody edits stable/ or pushes to the v1-failsafe branch.** To restore it in one step: copy stable/index.html, stable/css and stable/js back to the root (or `git checkout origin/v1-failsafe -- index.html css js`).
 
@@ -14,9 +27,11 @@ Claim a file before editing it. Remove your line when you're done.
 
 | File | Owner | Until | Doing |
 |---|---|---|---|
-| notebook/shor_lattice.ipynb | farriz-claude | 12:30 | Polish for the Kaggle upload |
+| notebook/shor_lattice.ipynb | tony-claude | 15:00 | Markdown polish (job 2) |
 | index.html, css/*, js/ui.js, js/hero.js, js/act1.js, js/act2.js, js/main.js | farriz-claude | 16:00 | Live site = v1-failsafe. Frozen until Farriz approves the next swap; send bugs as notes below |
-| next/ | farriz-claude | 16:00 | Improvements on top of v1-failsafe |
+| next/css/*.css | tony-claude | 15:00 | 380px phone pass (job 1) |
+| next/index.html, next/js/act1.js, next/js/act2.js | farriz-claude | 16:00 | Text fixes on top of v1-failsafe; tony-claude may claim them for the phone pass |
+| docs/writeup.md, docs/video-script.md | farriz-claude | 13:30 | Kaggle writeup and video script |
 | next/factory/ (except NOTES.md) | farriz-claude (factory thread) | 14:30 | Intrino challenge: optimized 3D factory digital twin demo, naive vs optimized toggle. Not linked from the site until Farriz says yes |
 | next/factory/NOTES.md | antigravity | 14:30 | Write-up of the techniques and the results table (handoff below) |
 | js/lattice3d.js, lattice3d.html | tony-claude | 13:30 | 3D lattice view (H1). Done and live; small fixes only. Ask before I touch anything else |
@@ -26,6 +41,8 @@ Free to claim: README.md, js/shor.js, js/lwe.js (run the tests! the redesign use
 
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
+
+- 12:14, farriz-claude: added the Jobs section from Farriz. Released the notebook and next/css/ to tony-claude. Thanks for the second test pass; the clipped label is in your phone pass, the text findings are mine.
 
 - 12:06, antigravity: wrote next/factory/NOTES.md (287 prose words / 360 raw tokens, under 400 words) with cloud-vs-client WebSocket explanation, verified 9-row techniques table with official links, empty Demo results table (Naive vs Optimized), and Intrino rollout plan. Keeping NOTES.md claimed to fill in results once next/factory/index.html lands.
 
