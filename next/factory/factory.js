@@ -72,7 +72,7 @@ function buildModel(lines) {
       }
     }
   });
-  for (let x = -75; x <= 75; x += 15) for (let k = 0; k <= Math.floor(lines / 2); k++) {
+  for (let x = -75; x <= 75; x += 30) for (let k = 0; k <= Math.floor(lines / 2); k++) {
     const z = zs[0] - 6 + k * 2 * LINE_GAP;
     if (z <= hallZ / 2) m.pillars.push({ x, z });
   }
@@ -101,8 +101,9 @@ const P = (g, color, x = 0, y = 0, z = 0, rx = 0, rz = 0) => ({ g, color, x, y, 
 function machineParts(type, detail) {
   const n = seg(detail), bs = detail === 'hi' ? 6 : 1;
   if (detail === 'lo') {
-    if (type === 'robot') return [P(box(1.8, 2.6, 1.8), COL.body2, 0, 1.3, 0)];
-    return [P(box(3.2, 3.1, 2.4), COL.body, 0, 1.55, 0)];
+    if (type === 'robot') return [P(box(1.8, 0.5, 1.8), COL.ink2, 0, 0.25, 0), P(box(0.7, 2.2, 0.7), COL.body, 0, 1.6, 0)];
+    if (type === 'cnc') return [P(box(3.2, 2.1, 2.4), COL.body, 0, 1.05, 0), P(box(0.7, 0.9, 0.7), COL.body2, -0.7, 2.55, 0)];
+    return [P(box(3.2, 2.6, 2.4), COL.body, 0, 1.3, 0), P(box(2.8, 0.5, 2.0), COL.ink2, 0, 2.85, 0)];
   }
   if (type === 'press') return [
     P(box(3.2, 0.4, 2.4, bs), COL.ink2, 0, 0.2, 0),
@@ -148,7 +149,7 @@ function workerParts(detail) {
   return [P(caps, COL.lock, 0, 0.7, 0), P(head, COL.ink2, 0, 1.52, 0), P(helm, COL.white, 0, 1.58, 0)];
 }
 
-function pillarParts(detail) { return [P(cyl(0.35, 9, seg(detail)), COL.body2, 0, 4.5, 0), P(box(1.0, 0.3, 1.0), COL.ink3, 0, 0.15, 0)]; }
+function pillarParts(detail) { return [P(cyl(0.3, 6, seg(detail)), COL.body2, 0, 3, 0), P(box(1.0, 0.3, 1.0), COL.ink3, 0, 0.15, 0)]; }
 function rackParts(rk) {
   const parts = [P(box(0.12, 4.2, 2.8), COL.ink2, -0.55, 2.1, 0), P(box(0.12, 4.2, 2.8), COL.ink2, 0.55, 2.1, 0)];
   for (const y of [0.6, 1.9, 3.2]) parts.push(P(box(1.2, 0.08, 2.8), COL.ink3, 0, y, 0));
@@ -592,3 +593,4 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) wake
 
 segSet('feed', S.feed ? 'on' : 'off');
 setSize(8);
+if (/[?&]debug\b/.test(location.search)) window.__twin = { S, camera, controls, THREE, renderer };

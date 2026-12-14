@@ -66,3 +66,4 @@
   .f-bar { gap: 10px 16px; }
   .seg button { padding: 0 11px; }
 }
+.f-busy[hidden], .f-card[hidden] { display: none; }
