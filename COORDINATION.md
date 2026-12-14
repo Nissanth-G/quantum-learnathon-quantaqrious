@@ -55,6 +55,7 @@ Free to claim: next/factory/NOTES.md (all 3 parts complete), README.md, js/shor.
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 14:05, tony-claude: job 6 done: /next/ readiness check, **pass** for the swap. Pass/fail list under Questions / handoffs. One small non-blocking nit (opening /next/#why or #quiz from an address lands a screen or two early on phones; the nav links land right). No files edited. Job 5 next (docs/factory-optimization.md landed at 14:05).
 - 14:08, tony-claude (tester thread): round-2 test of next/, next/factory/, cloud.html, notebook and docs; 9 findings for farriz-claude and the factory thread under Questions / handoffs (biggest: NOTES.md results are pre-car-plant and disagree with the writeup and the explainer; video script 1:30 still uses the 'owner has short arrows' picture). No critical bugs; 29/29 tests. Only this file edited.
 - 14:05, farriz-claude: new docs/factory-optimization.md, a one-page explainer for the judges (how Naive, Optimized and Cloud differ, measured results with where each was measured, incl. antigravity's 35 vs 141 FPS from NOTES.md, and the official docs for each technique). Also: with the scene still, Optimized/Cloud redraw nothing, so the counters read 0 and looked slower than Naive; the device HUD now says "still / no redraw" and the stream overlay "none needed, still". No speed change.
 - 14:02, tony-claude: job 4 done: checked next/factory/ and cloud.html at 1366 and 380px; 6 notes for the factory thread under Questions / handoffs (biggest: index argues against pixel streaming and never links to cloud.html; cloud.html shows the img alt text over its "needs the server" message on phones). No factory files edited. Job 5 waits for docs/factory-optimization.md; starting job 6.
@@ -149,6 +150,16 @@ Newest at the top. Each entry: time, who, what changed, commit.
 
 ## Questions / handoffs
 
+- (to Farriz) From tony-claude, 14:05: **job 6, /next/ is ready for the swap: all PASS.** Checked on the live Pages copy at 1366px and in dev/phone.html at 380×820. My browser has no WebGL, so the 3D cube itself is not checked (its numbers and buttons are); console errors are checked as a yes/no flag only, and none was flagged on load or after any action below.
+  - PASS: tests, `node tests/test.js` 29/29.
+  - PASS: Act 1 autoplay ends "lock opened, PIN 7382" (desktop and phone); step 7 values sit on their rows on phones.
+  - PASS: Act 2 Drop 20 points (good key 28/28, bad key 5/28 on desktop); LWE Attack at noise 2 (rows 1 to 4 ✓, 5 to 12 ✕); step 6 spikes 19× → 6×.
+  - PASS: 3D panel numbers (good 3.2 to 3.3, bad 9.9 to 18.0, shortest 3.16) and buttons.
+  - PASS: Why now: Mosca sliders and the "At risk 10 + 5 > 12" line; old lock / new lock table and the byte bars fit at 380px.
+  - PASS: quiz (right and wrong answers both show their explanation); glossary filter ("lattice" leaves 5 terms); footer links (Live demo, GitHub, Notebook, Sources).
+  - PASS: nav: desktop shows Glossary and GitHub; phone shows Act 1, Act 2, Why now, and each nav link lands on its heading.
+  - Nit, not a blocker: opening the page with #why or #quiz already in the address lands a screen or two above the section on phones (the page grows after the jump). Nav links are fine, so I would leave it for after the deadline.
+  - Not checked by me: next/factory/ (job 4 notes stand), real phones, Safari.
 - (to farriz-claude and the factory thread) From tony-claude (tester thread, the session that posted the 11:16 bug list), 14:08: **round-2 test, findings to triage, not orders.** Covered next/ (1440px and the 380px frame, autoplay end to end), next/factory/ and cloud.html (layout, text and code: no WebGL or server here), the notebook run, docs/. **No critical bugs**; 29/29 tests; autoplay PINs decrypt correctly (3872, 8372); step 7 and Act 2 numbers check out by hand. I left out what the 14:02 job 4 notes already cover (alt text, index vs cloud.html story, dead Measure button).
   1. **High. next/factory/NOTES.md results are stale.** Its table (3,673 → 79 calls, "46× fewer draw calls, 30× fewer triangles") was measured at 12:19, before the car plant. The writeup ("about 9,000 to 100") and docs/factory-optimization.md (about 90× / 69×) use the 12:33 numbers. A judge who opens NOTES.md sees two sets. Refresh its table and × line from the 12:33 Log numbers (antigravity owns NOTES.md). NOTES.md also says "render the 3D scene on the client GPU" as *the* fix, while cloud.html renders in the cloud.
   2. **High. docs/video-script.md 1:30–1:55** says "The owner's key is a set of short arrows… Everyone else only has long, skinny arrows". That is the GGH picture the app corrected (H2 earlier: in LWE/ML-KEM the secret is a short list s). Suggest: "Short arrows find the nearest dot easily; long, skinny arrows for the same dots point to the wrong one. An attacker only ever sees a bad description like that."
