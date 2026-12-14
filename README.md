@@ -20,6 +20,21 @@ Click the preview above to open the live explainer at [https://farrizjoy.github.
 
 ---
 
+## Branches
+
+| Branch | What it holds |
+|---|---|
+| `main` | Everything, and the live GitHub Pages site: Lattice at the root, the factory twin at `next/factory/` |
+| `lattice-pqc` | Only the Lattice post-quantum cryptography project (site, notebook, docs, media) |
+| `factory-twin` | Only the Intrino car-plant digital twin (`next/factory/`, `cloud/`, its docs), with its own README |
+| `v1-failsafe` | The first working version of the site, kept as a fall-back |
+| `raw-video` | The raw screen recording used to edit the submission video |
+
+## Submission assets
+
+- `media/`: the Kaggle card image (`media/cover.png`, 560x280) and the videos (`media/lattice-video.mp4`, plus `media/lattice-video-animated.mp4`).
+- `assets/og.png` stays in `assets/`, because the share tags in `index.html`, `next/index.html` and `stable/index.html` load it from there. `assets/cover.png` is the earlier cover the final one was made from.
+
 ## What each act shows
 
 ### Act 1, Break It: Shor's algorithm on a toy RSA lock
