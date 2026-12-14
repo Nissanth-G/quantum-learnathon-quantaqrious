@@ -124,7 +124,7 @@
     if (window.IntersectionObserver) {
       const io = new IntersectionObserver((es) => {
         es.forEach((e) => { if (e.isIntersecting) activate(e.target); });
-      }, { rootMargin: '-45% 0px -50% 0px' });
+      }, { rootMargin: (window.matchMedia && window.matchMedia('(max-width: 900px)').matches) ? '-62% 0px -33% 0px' : '-45% 0px -50% 0px' });
       steps.forEach((s) => io.observe(s));
     }
     // interacting with a step also makes it the active one
