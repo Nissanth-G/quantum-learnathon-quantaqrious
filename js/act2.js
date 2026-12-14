@@ -1,26 +1,12 @@
 /*
- * act2.js — Act 2 "Lock it" (redesign).
- *
- * Renders an act header and one scrollytelling block into #act2-root.
- * The sticky stage on the left is ONE canvas lattice view that changes per
- * step with smooth tweens; on the last step it cross-fades into two bar charts.
- *
- *   1 lattice  draggable basis arrows, dots re-flow
- *   2 basis    good vs bad basis of the same lattice (arrows morph, dots still)
- *   3 svp      shortest vector + brute-force cost by dimension
- *   4 cvp      closest-point game, both bases scored on every target
- *   5 lwe      noisy lattice points, equation table, animated attack
- *   6 shor     QFT histogram with and without noise (an analogy)
- *
- * All maths comes from ../js/lwe.js (global LWE). Helpers from js/ui.js (UI).
- * Plain IIFE; exposes window.Act2 = { state, view } for tests.
+ * act2.js: Act 2 "Lock it". One lattice canvas that tweens between steps
+ * (lattice, basis, svp, cvp, lwe) and turns into two bar charts on the last one (shor).
+ * Maths is in ../js/lwe.js (LWE), helpers in ui.js (UI). window.Act2 is for the tests.
  */
 (function () {
   'use strict';
 
-  /* ================================================================== */
-  /* 0. Small helpers                                                    */
-  /* ================================================================== */
+  // ---- helpers ----
 
   const $ = (sel, root) => (root || document).querySelector(sel);
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -63,9 +49,7 @@
     return [sci(lgY - lgU) + '×', 'the age of the universe, ' + per];
   }
 
-  /* ================================================================== */
-  /* 1. Markup                                                           */
-  /* ================================================================== */
+  // ---- markup ----
 
   const slider = (id, min, max, val, label) =>
     '<input type="range" id="' + id + '" min="' + min + '" max="' + max + '" step="1" value="' + val + '" aria-label="' + label + '">';
@@ -90,7 +74,7 @@
 
         '<div class="scrolly-steps">' +
 
-          // 1 — lattice
+          // step 1: lattice
           '<section class="step" data-step="lattice">' + tag(1) +
             '<h3>A grid of dots</h3>' +
             '<p>Pick two arrows and step along them, forwards or back. Every dot you can reach makes a grid, called a lattice.</p>' +
@@ -103,7 +87,7 @@
             '</div></details>' +
           '</section>' +
 
-          // 2 — basis
+          // step 2: basis
           '<section class="step" data-step="basis">' + tag(2) +
             '<h3>Good key, bad key</h3>' +
             '<p>A key is a set of arrows. Short, square arrows (a good key) and long, thin ones (a bad key) make exactly the same dots.</p>' +
@@ -118,7 +102,7 @@
             '</div></details>' +
           '</section>' +
 
-          // 3 — shortest vector
+          // step 3: shortest vector
           '<section class="step" data-step="svp">' + tag(3) +
             '<h3>Shortest vector</h3>' +
             '<p>This means the shortest step between two dots. On a flat grid you see it at once, but real keys have hundreds of directions.</p>' +
@@ -134,7 +118,7 @@
             '</div></details>' +
           '</section>' +
 
-          // 4 — closest point
+          // step 4: closest point
           '<section class="step" data-step="cvp">' + tag(4) +
             '<h3>Closest point game</h3>' +
             '<p>Drop a point anywhere and each key guesses the nearest dot. The good key is almost always right; the bad key often is not.</p>' +
@@ -148,7 +132,7 @@
             '</div></details>' +
           '</section>' +
 
-          // 5 — LWE
+          // step 5: LWE
           '<section class="step" data-step="lwe">' + tag(5) +
             '<h3>Learning with errors</h3>' +
             '<p>Publish sums about a secret list of numbers, each off by a tiny error. With no errors, school algebra finds the secret.</p>' +
@@ -170,7 +154,7 @@
             '</div></details>' +
           '</section>' +
 
-          // 6 — Shor
+          // step 6: Shor
           '<section class="step" data-step="shor">' + tag(6) +
             '<h3>Shor tries again</h3>' +
             '<p>Shor’s algorithm finds a repeating pattern, which shows up as tall spikes. Noise blurs the pattern, so the spikes fade as the errors grow.</p>' +
@@ -188,9 +172,7 @@
       '</div>';
   }
 
-  /* ================================================================== */
-  /* 2. Boot                                                             */
-  /* ================================================================== */
+  // ---- boot ----
 
   function init() {
     const root = document.getElementById('act2-root');
@@ -200,7 +182,7 @@
     const L = window.LWE;
     const GOOD = L.GOOD_BASIS, BAD = L.BAD_BASIS;
 
-    /* ---------------- state (what the user chose) ---------------- */
+    // ---- state: what the user picked ----
     const state = {
       step: 'lattice',
       userBasis: copyB(GOOD),   // step 1, draggable
@@ -229,14 +211,14 @@
       s6read: $('.a2-s6-read', root),
     };
 
-    /* ---------------- colours (canvas needs real values) ---------------- */
+    // ---- colours (canvas can't use CSS vars directly) ----
     const C = {
       ink: UI.css('--ink'), ink2: UI.css('--ink-2'), ink3: UI.css('--ink-3'), line: UI.css('--line'),
       lock: UI.css('--lock'), wash: UI.css('--lock-wash'), bad: UI.css('--bad'), zone: UI.css('--zone'),
       mono: UI.css('--mono'), body: UI.css('--body'),
     };
 
-    /* ---------------- view (what is drawn; tweened) ---------------- */
+    // ---- view: what's drawn right now (tweened) ----
     // Layer opacities per step. Each is tweened, so steps cross-fade.
     const LAYERS = {
       lattice: { grid: 1, cell: 0.7, dots: 1, arrows: 1, svp: 0, cvp: 0, lwe: 0 },
@@ -261,7 +243,7 @@
     };
     window.Act2.view = V;   // read-only, for tests
 
-    /* ---------------- tweens that can be superseded ---------------- */
+    // ---- tweens that a newer tween can cancel ----
     const tokens = {};
     function anim(key, ms, ease, update) {
       const tok = (tokens[key] = (tokens[key] || 0) + 1);
@@ -269,7 +251,7 @@
         .then(() => tokens[key] === tok);
     }
 
-    /* ---------------- camera ---------------- */
+    // ---- camera ----
     function bbox(pts, pad) {
       const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
       return { x0: Math.min(...xs) - pad, x1: Math.max(...xs) + pad, y0: Math.min(...ys) - pad, y1: Math.max(...ys) + pad };
@@ -314,7 +296,7 @@
       return toW(ev.clientX - r.left, ev.clientY - r.top);
     }
 
-    /* ---------------- drawing primitives ---------------- */
+    // ---- drawing bits ----
     function arrow(ctx, a, b, color, width, alpha) {
       const A = toS(a), B = toS(b);
       const ang = Math.atan2(B[1] - A[1], B[0] - A[0]), head = 9, L2 = Math.hypot(B[0] - A[0], B[1] - A[1]);
@@ -368,13 +350,13 @@
       return L.latticePoints(B, box);
     }
 
-    /* ---------------- the frame ---------------- */
+    // ---- draw one frame ----
     function draw(ctx, w, h) {
       fit(w, h);
       const t = now(), Ly = V.layer, s = V.T.s;
       const O = toS([0, 0]);
 
-      // faint axes through the origin (always, very recessive)
+      // faint axes through the origin
       const axA = Math.max(Ly.dots, Ly.lwe);
       if (axA > 0.01) {
         ctx.save(); ctx.globalAlpha = axA; ctx.strokeStyle = C.line; ctx.lineWidth = 1;
@@ -448,7 +430,7 @@
       }
     }
 
-    /* step 3: the shortest vector, drawn in and gently pulsing */
+    // step 3: the shortest vector, drawn in with a slow pulse
     const SV = L.shortestVector(GOOD);
     function drawSVP(ctx, t) {
       if (!state.svpFound) return;
@@ -542,7 +524,7 @@
 
     const cv = UI.canvas(el.lat, draw);
 
-    /* ---------------- continuous animation (pauses off screen) ---------------- */
+    // ---- animation loop (pauses off screen) ----
     function needsTicker(t) {
       if (UI.reduced) return false;
       if (V.introT0 != null && t - V.introT0 < 1200) return true;
@@ -560,9 +542,7 @@
       io.observe(el.stage);
     } else startIntro();
 
-    /* ================================================================ */
-    /* 3. Step logic                                                     */
-    /* ================================================================ */
+    // ---- step logic ----
 
     /** Tween dots/arrows to a basis. Jumps if the tween would pass through a flat basis. */
     let arrowGoal = copyB(GOOD);   // where the arrows are heading (end of the current morph)
@@ -641,7 +621,7 @@
       kick();
     }
 
-    /* ---------- step 1: drag the basis ---------- */
+    // ---- step 1: drag the basis ----
     function renderS1() {
       const B = state.userBasis;
       el.s1read.innerHTML = 'Tile size <b class="lock num">' + Math.abs(det2(B)) + '</b>' +
@@ -714,7 +694,7 @@
     });
     renderS1();
 
-    /* ---------- step 2: good vs bad basis ---------- */
+    // ---- step 2: good vs bad basis ----
     function renderS2() {
       const good = state.basisMode === 'good', B = good ? GOOD : BAD;
       const a = Math.round(len(B[0])), b = Math.round(len(B[1]));
@@ -728,7 +708,7 @@
     });
     renderS2();
 
-    /* ---------- step 3: shortest vector + dimension ---------- */
+    // ---- step 3: shortest vector + dimension ----
     function findSVP() {
       if (state.svpFound) return;
       clearTimeout(autoTimers.svp);
@@ -751,7 +731,7 @@
     el.dim.addEventListener('input', () => { state.dimIdx = +el.dim.value; renderS3(); });
     renderS3();
 
-    /* ---------- step 4: closest point game ---------- */
+    // ---- step 4: closest point game ----
     let seedCounter = 1;
     function addTargets(points, stagger) {
       const t0 = now();
@@ -786,7 +766,7 @@
     });
     renderScore();
 
-    /* ---------- step 5: learning with errors ---------- */
+    // ---- step 5: learning with errors ----
     let pub = L.makeLWE({ noise: state.noise, seed: SEED });
     let runId = 0;
     function renderTable() {
@@ -871,7 +851,7 @@
     el.noise2.addEventListener('input', () => setNoise(+el.noise2.value));
     renderTable(); renderDec(); el.result.innerHTML = IDLE;
 
-    /* ---------- step 6: Shor tries again ---------- */
+    // ---- step 6: Shor tries again ----
     const probCache = {};
     const probs = (n) => probCache[n] || (probCache[n] = L.noisyPeriodProbs({ noise: n }).probs);
     const clean = probs(0);
@@ -897,7 +877,7 @@
     }
     renderS6();
 
-    /* ---------- scrollytelling ---------- */
+    // ---- scrollytelling ----
     UI.scrolly($('.scrolly', root), onStep);
   }
 

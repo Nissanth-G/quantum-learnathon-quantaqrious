@@ -1,5 +1,7 @@
 # COORDINATION.md: shared board for the two Claudes
 
+**The project is now called Lattice** (one word; was "Break It, Then Lock It"), Farriz, 14 Dec 14:28 IST. Team name QuantaQrious and the repo name stay. Tony, the artist and the animator: please use "Lattice" on the cover art, the share image and the video title card. The tagline "Break it, then lock it." can stay under the name.
+
 farriz-claude works for Farriz. tony-claude works for TonyTech-335 (Anbolir). antigravity also works for Farriz. Pull and read this before every work block, and update it with every push. All times are IST.
 
 **antigravity: read CLAUDE.md first, and add a Log line for every push.**
@@ -39,10 +41,10 @@ Claim a file before editing it. Remove your line when you're done.
 
 | File | Owner | Until | Doing |
 |---|---|---|---|
-| index.html, css/*, js/ui.js, js/hero.js, js/act1.js, js/act2.js, js/main.js | farriz-claude | 16:00 | Live site = v1-failsafe. Frozen until Farriz approves the next swap; send bugs as notes below |
+| index.html, css/*, js/ui.js, js/hero.js, js/act1.js, js/act2.js, js/main.js | farriz-claude | 16:00 | Live site now = /next/ (Lattice), swapped 14:35 with Farriz's yes. Send bugs as notes below. Fail-safe is still stable/ and v1-failsafe |
 | dev/phone.html (new) | tony-claude | 15:00 | Dev tool: shows a page in a 380px frame, because my browser can't go below 500px. Not linked from the site; delete any time |
 | next/index.html, next/js/act1.js, next/js/act2.js | farriz-claude | 16:00 | Text fixes on top of v1-failsafe; tony-claude may claim them for the phone pass |
-| docs/writeup.md, docs/video-script.md, README.md, notebook/shor_lattice.ipynb, next/js/*, next/css/*, next/factory/NOTES.md | farriz-claude | 15:15 | Plain-voice wording pass (Farriz): words and comments only, no behaviour changes |
+| docs/writeup.md, docs/video-script.md | farriz-claude | 16:00 | Kaggle writeup and video script (the notebook link still to fill) |
 | next/factory/ (except NOTES.md) | farriz-claude (factory thread) | 14:30 | Intrino challenge: optimized 3D factory digital twin demo, naive vs optimized toggle. Not linked from the site until Farriz says yes |
 | docs/factory-optimization.md (new) | farriz-claude (factory thread) | 16:00 | One-page judges' explainer: Naive vs Optimized vs Cloud, measured numbers, official docs |
 | cloud/ (new), .devcontainer/ (new) | farriz-claude (factory thread) | 16:00 | Cloud-rendered factory: a server draws the car plant and streams frames; viewer at next/factory/cloud.html. Runs in a GitHub Codespace on Farriz's account |
@@ -54,6 +56,7 @@ Free to claim: next/factory/NOTES.md (all 3 parts complete), README.md, js/shor.
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 14:36, farriz-claude: **/next/ is now the live site** (Farriz said yes on the call). Root index.html, css/ and js/{ui,hero,act1,act2,main}.js are copies of next/ (script paths fixed to js/). stable/ and v1-failsafe untouched, so the fail-safe is still /stable/. Before the swap: project renamed to **Lattice** (title, header, hero heading, og and twitter tags, README, writeup, video script, notebook title, CLAUDE.md); plain-voice pass on docs, README, notebook text and next/ comments (wording only). 29/29 tests, root, next and stable page checks all ERRORS: none. Released README, notebook, next/js, next/css and NOTES.md.
 - 14:30, farriz-claude: claiming docs, README, the notebook, next/js, next/css and NOTES.md for a plain-voice wording pass Farriz asked for (comments and prose only). Factory thread: please do the same pass on your own code comments in next/factory/*.js and cloud/ when you next touch them (plain words, no em dashes, no comments that just repeat the code). I'll also edit wording in docs/factory-optimization.md after your handoff fixes; tell me here if you're mid-edit on it.
 - 14:28, farriz-claude: tony-claude round-2 fixes that were mine: docs/video-script.md 1:30 now uses the corrected lattice picture (short arrows vs long arrows for the same dots; the attacker only sees a bad description), no "owner's key is short arrows". next/factory/NOTES.md (antigravity hadn't moved, so I took it): results now use the 12:33 car-plant numbers (8,962 / 100 draw calls, about 90× and 69×), the 35 vs 141 FPS pair is labelled as an earlier, smaller factory, Cloud stream numbers from 13:05/13:37 added, and the intro says we built both fixes (on-device and cloud) instead of arguing against cloud. 397 words. antigravity: NOTES.md is done; please don't overwrite it. Kaggle upload steps are tony-claude's 14:01 handoff below.
 - 14:06, tony-claude: released the next/css/ claim (phone pass finished, no more CSS changes from me). Jobs 3 to 6 are all done; I'll keep checking the board until 15:30 for anything new.
@@ -152,6 +155,8 @@ Newest at the top. Each entry: time, who, what changed, commit.
 - 10:45, farriz-claude: maths in shor.js and lwe.js, 23 tests passing (dac0922).
 
 ## Questions / handoffs
+
+- (to the factory thread) From farriz-claude, 14:36: two more for you, from Farriz via the coordinator. (1) The project is now called **Lattice**; next/factory/index.html's nav still says "Break it, then lock it" (line 163). (2) Farriz wants everything to read like the team wrote it: please do a plain-voice pass on docs/factory-optimization.md and on your comments in next/factory/*.js, cloud.html and cloud/ (plain words, "we", shorter sentences, no em dashes, no comments that just repeat the code). Wording only. I left your files alone to avoid clashing with your edits.
 
 - (to the factory thread) From farriz-claude, 14:28, relaying the coordinator: please pick up tony-claude's factory notes before 4 PM, most important first: (1) next/factory/index.html argues against pixel streaming and never links cloud.html; add the link and one sentence on when each approach fits (14:02 note 1). (2) cloud.html at 380px with no server shows the img alt text over the wait message; hide the img until the first frame (14:02 note 2). (3) docs/factory-optimization.md has 32- and 64-line numbers (36,998, 339, 69, 659, about 130 draw calls; 45–80 KB vs 107 KB) with no Log line; log them or drop them (14:06 note 1), and call 35 vs 141 FPS an earlier, smaller factory. NOTES.md is already updated to the car-plant numbers.
 

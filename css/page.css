@@ -1,14 +1,13 @@
-/* ============================================================
-   page.css — hero, closing ("Why it matters now"), quiz,
-   glossary and footer. Uses the tokens in style.css.
-   ============================================================ */
+/* page.css: hero, closing section, quiz, glossary, footer. Colours come from style.css. */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
-/* ---------- hero ---------- */
+/* --- hero --- */
 .hero { padding-block: clamp(32px, 6vw, 88px) clamp(48px, 7vw, 104px); }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(28px, 5vw, 72px); align-items: center; min-height: min(calc(100vh - var(--nav-h) - 120px), 720px); }
 .hero h1 { margin-bottom: .35em; }
-.hero h1 .break, .hero h1 .lock { white-space: nowrap; }
+.hero-tag { font-family: var(--head); font-weight: 600; font-size: clamp(24px, 3.4vw, 38px); line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 .6em; max-width: none; }
+.hero-tag .break { color: var(--break); white-space: nowrap; }
+.hero-tag .lock { color: var(--lock); white-space: nowrap; }
 .hero .lede { margin-bottom: 0; }
 .hero .actions { margin-top: 30px; }
 .hero-need { margin: 40px 0 0; padding-top: 16px; border-top: 1px solid var(--line); max-width: 34ch; line-height: 1.55; }
@@ -26,7 +25,7 @@
   .hero-need { margin-top: 28px; }
 }
 
-/* ---------- closing: why it matters now ---------- */
+/* --- closing: why it matters now --- */
 .why-head { margin-bottom: clamp(36px, 5vw, 64px); }
 .why h3 { margin-bottom: .4em; }
 
@@ -69,7 +68,7 @@
 .sizes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 48px; margin-top: 36px; }
 .size-k { display: block; font: 600 15px/1.2 var(--head); margin-bottom: 8px; }
 .size-row { display: grid; grid-template-columns: 62px minmax(0, 1fr) 72px; align-items: center; gap: 12px; height: 30px; font-size: 13.5px; }
-.size-name { color: var(--ink-2); }
+.size-name { color: var(--ink-2); white-space: nowrap; }
 .size-row .num { text-align: right; font-size: 13.5px; }
 .size-bar { height: 10px; border-radius: 2px; background: var(--zone); overflow: hidden; }
 .size-bar i { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(0); transition: transform 1.1s var(--ease); }
@@ -80,7 +79,7 @@
 .sizes .small { grid-column: 1 / -1; margin: 4px 0 0; }
 .hybrid { margin: 36px 0 0; font-size: 17px; max-width: 60ch; }
 
-/* ---------- quiz ---------- */
+/* --- quiz --- */
 .quiz { padding-top: clamp(48px, 7vw, 88px); max-width: 760px; }
 .quiz-count { margin: 0 0 6px; color: var(--ink-3); font-size: 13px; }
 .quiz-q { font: 600 clamp(21px, 2.4vw, 28px)/1.2 var(--head); letter-spacing: -0.015em; margin: 0 0 18px; max-width: 30ch; }
@@ -98,7 +97,7 @@
 .quiz-done { font: 600 clamp(22px, 2.6vw, 30px)/1.25 var(--head); margin: 0; }
 .quiz-done .num { font-size: 1em; margin-right: 8px; }
 
-/* ---------- glossary ---------- */
+/* --- glossary --- */
 .gloss-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 32px; margin-bottom: clamp(24px, 4vw, 44px); }
 .gloss-head h2 { margin: 0; }
 .gloss-search input { font: 400 16px/1 var(--body); width: min(320px, 100%); min-height: 44px; padding: 0 2px; border: 0; border-bottom: 1px solid var(--ink-3); background: transparent; color: var(--ink); border-radius: 0; -webkit-appearance: none; appearance: none; }
@@ -110,13 +109,13 @@
 .gloss-list dt { font: 600 18px/1.25 var(--head); letter-spacing: -0.01em; margin-bottom: 4px; }
 .gloss-list dd { margin: 0; color: var(--ink-2); font-size: 15.5px; max-width: 52ch; }
 
-/* ---------- footer ---------- */
+/* --- footer --- */
 .foot { padding-block: 36px 44px; }
 .foot p { margin: 0; }
 .foot nav a { text-decoration: none; color: var(--ink-2); padding-block: 10px; }
 .foot nav a:hover { color: var(--ink); text-decoration: underline; }
 
-/* ---------- small screens ---------- */
+/* --- small screens --- */
 @media (max-width: 860px) {
   .mosca { grid-template-columns: minmax(0, 1fr); }
   .sizes { grid-template-columns: minmax(0, 1fr); gap: 22px; }
@@ -129,10 +128,14 @@
   .cmp-grid > div { padding-right: 12px; font-size: 14.5px; }
   .tl-row { grid-template-columns: 62px minmax(0, 1fr); gap: 10px; }
   .tl { --track-l: 72px; }
-  .size-row { grid-template-columns: 54px minmax(0, 1fr) 64px; gap: 10px; }
+  .size-row { grid-template-columns: 58px minmax(0, 1fr) 64px; gap: 10px; }
+}
+@media (max-width: 600px), (pointer: coarse) {
+  .foot nav a { display: inline-block; padding-block: 12px; }
+  .l3d-band .l3d-seg button { min-height: 44px; }
 }
 
-/* 3D lattice band (widget by tony-claude, js/lattice3d.js) */
+/* 3D lattice band (js/lattice3d.js) */
 .l3d-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: clamp(24px, 5vw, 64px); align-items: center; }
 .l3d-copy h2 { margin: 6px 0 12px; }
 .l3d-copy .kicker { font: 600 15px/1 var(--head); color: var(--lock); margin: 0; }

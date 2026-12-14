@@ -1,20 +1,7 @@
 /*
- * act1.js — Act 1 "Break it" (redesign).
- * Renders a scrollytelling sequence into #act1-root:
- *   a sticky stage on the left (ONE canvas that changes scene per step,
- *   cross-fading between scenes) and short steps on the right.
- *
- * Scenes / steps:
- *   lock      the toy RSA padlock and the encrypted PIN
- *   seq       a^x mod N, drawn in, with repeats shaded every r
- *   waves     the QFT as interference: arrows chained tip to tail
- *   measure   the spike chart (UI.bars, on an overlay canvas) + falling dot
- *   fraction  y/Q -> continued-fraction convergents -> r
- *   open      the gcd lines, the padlock opens, the PIN flips
- *   scale     logical qubits for real RSA vs. today's machines (log scale)
- *
- * All maths comes from ../js/shor.js (global Shor). Helpers from js/ui.js (global UI).
- * Exposes window.Act1 = { state, autoplay } for tests.
+ * act1.js: Act 1 "Break it". One sticky canvas on the left that switches scene
+ * per step: lock, seq, waves, measure, fraction, open, scale.
+ * Maths is in ../js/shor.js (Shor), helpers in ui.js (UI). window.Act1 is for the tests.
  */
 (function () {
   'use strict';
@@ -22,9 +9,7 @@
   const Shor = window.Shor;
   const UI = window.UI;
 
-  /* ------------------------------------------------------------------ */
-  /* Constants                                                           */
-  /* ------------------------------------------------------------------ */
+  // ---- constants ----
 
   // Toy moduli and the primes used to MAKE each key (the attacker never reads these).
   const MODULI = { 15: [3, 5], 21: [3, 7], 35: [5, 7] };
@@ -38,9 +23,7 @@
   const GIDNEY_EKERA_2019 = 2e7; // about 20 million noisy qubits for RSA-2048
   const FADE_MS = 250;           // scene cross-fade: short, so two scenes never linger together
 
-  /* ------------------------------------------------------------------ */
-  /* State                                                               */
-  /* ------------------------------------------------------------------ */
+  // ---- state ----
 
   const S = {
     N: 15, keys: null, pin: [], cipher: [],    // the lock
@@ -64,9 +47,7 @@
   let busy = false;        // autoplay running
   let wavesStarted = false;
 
-  /* ------------------------------------------------------------------ */
-  /* Small helpers                                                       */
-  /* ------------------------------------------------------------------ */
+  // ---- small helpers ----
 
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const fmt = (n) => UI.fmt(n);
@@ -80,7 +61,7 @@
     };
   }
 
-  // Mix two hex colours (t = 0 gives c1). Used for subtle shading of the lock.
+  // Mix two hex colours (t = 0 gives c1). Used for shading the lock.
   function mixHex(c1, c2, t) {
     const p = (c) => { let h = c.replace('#', ''); if (h.length === 3) h = h.split('').map((x) => x + x).join(''); const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
     if (!/^#/.test(c1) || !/^#/.test(c2)) return c1;
@@ -159,9 +140,7 @@
     ctx.fill();
   }
 
-  /* ------------------------------------------------------------------ */
-  /* State changes                                                       */
-  /* ------------------------------------------------------------------ */
+  // ---- state changes ----
 
   // A random 4-digit PIN from digits whose ciphertext differs from the digit
   // (0, 1 and some others encrypt to themselves, which would look like a leak).
@@ -247,9 +226,7 @@
     return Shor.goodBases(N).filter((b) => Shor.factors(b, N, Shor.period(b, N)).ok);
   }
 
-  /* ------------------------------------------------------------------ */
-  /* Actions                                                             */
-  /* ------------------------------------------------------------------ */
+  // ---- actions ----
 
   // Measure once: sample y (or use the y given), drop a dot onto its bar, mark it.
   function measure(given) {
@@ -273,8 +250,9 @@
   function openLock() {
     if (!S.fac || !S.fac.ok || S.opened) return Promise.resolve(false);
     S.opened = true;
-    renderTexts();
+    // Say "opened" only once the shackle is visibly up, not before.
     return UI.tween({ ms: 900, ease: UI.ease.inOut, update: (t) => { A.openT = t; cv.drawNow(); } })
+      .then(() => { renderTexts(); })
       .then(() => UI.tween({ ms: 1100, ease: UI.ease.linear, update: (t) => { A.flipT = t; cv.drawNow(); } }))
       .then(() => true);
   }
@@ -306,9 +284,7 @@
     return Math.floor(S.wavePos) + UI.ease.inOut(f);
   }
 
-  /* ------------------------------------------------------------------ */
-  /* Scenes                                                              */
-  /* ------------------------------------------------------------------ */
+  // ---- scenes ----
 
   // Run a tween under a key; starting a new one with the same key silences the old one
   // (so quick scrolling never leaves two tweens fighting over one value).
@@ -394,7 +370,7 @@
     LA = 1;
   }
 
-  /* ---------- the padlock (shared by "lock" and "open") ---------- */
+  // ---- the padlock (shared by "lock" and "open") ----
   // Draws a padlock with its body top-left anchored so the whole lock
   // (shackle + body) starts at `top`. Returns the y of the body's bottom.
   function drawLock(ctx, cx, top, s, openT, label) {
@@ -402,7 +378,6 @@
     const bodyTop = top + shH + th / 2;
     const bodyX = cx - bodyW / 2;
 
-    // soft floor shadow
     const sh = ctx.createRadialGradient(cx, bodyTop + bodyH + 6, 2, cx, bodyTop + bodyH + 6, bodyW * 0.6);
     sh.addColorStop(0, 'rgba(17,19,24,0.16)'); sh.addColorStop(1, 'rgba(17,19,24,0)');
     ctx.fillStyle = sh;
@@ -410,7 +385,7 @@
 
     // shackle: lifts, then swings about the right leg
     const lift = s * 0.2 * UI.ease.out(clamp(openT / 0.55, 0, 1));
-    const rot = 0.5 * UI.ease.inOut(clamp((openT - 0.4) / 0.6, 0, 1));
+    const rot = 0.7 * UI.ease.inOut(clamp((openT - 0.4) / 0.6, 0, 1));
     const px = cx + shW / 2, py = bodyTop + th - lift;
     ctx.save();
     ctx.translate(px, py);
@@ -427,7 +402,7 @@
     ctx.stroke();
     ctx.restore();
 
-    // body with gentle vertical shading
+    // body, slightly shaded top to bottom
     const bg = ctx.createLinearGradient(0, bodyTop, 0, bodyTop + bodyH);
     bg.addColorStop(0, mixHex(C.brk, '#ffffff', 0.12));
     bg.addColorStop(0.55, C.brk);
@@ -744,8 +719,9 @@
       const tw = clamp(Math.min(w * 0.08, (H - y) * 0.14), 22, 44);
       const pg = short ? 12 : 18;
       const room = H - y - (tw * 1.15 + pg + 22);
-      const s = clamp(room / 1.3, 30, Math.min(w * 0.34, 180));
-      const bottom = drawLock(ctx, cx, y, s, A.openT, lockLabel());
+      // leave headroom so the lifted shackle never covers the gcd lines
+      const s = clamp(room / 1.5, 30, Math.min(w * 0.34, 180));
+      const bottom = drawLock(ctx, cx, y + s * 0.2, s, A.openT, lockLabel());
       drawPin(ctx, cx, bottom + pg, tw, A.flipT);
     },
 
@@ -771,17 +747,20 @@
       label(ctx, 'qubits (log scale)', pl + 4, 26, { size: 12.5, color: C.ink3 });
       rows.forEach((row, i) => {
         const y = top + i * gap;
-        const lf = fit(ctx, row.label, w - pl - pr - 10, 13, row.strong ? 600 : 400);
-        label(ctx, row.label, pl + 4, y + 6, { size: lf, weight: row.strong ? 600 : 400, color: row.strong ? C.ink : C.ink2 });
         const bx = X(row.v), bh = row.strong ? 12 : 8, by = y + 16;
-        ctx.fillStyle = row.c;
-        roundRect(ctx, pl, by, Math.max(2, bx - pl), bh, bh / 2); ctx.fill();
         const val = (row.v === TODAY ? '≈ ' : row.v === GIDNEY_2025 ? '< ' : row.v === GIDNEY_EKERA_2019 ? '≈ ' : '') + fmt(row.v);
         ctx.font = font(12.5, 600, 'mono');
         const tw = ctx.measureText(val).width;
-        const inside = bx + 8 + tw > w - pr;
-        if (inside) text(ctx, val, bx - 8, by + bh / 2 + 0.5, { size: 12.5, weight: 600, fam: 'mono', color: '#fff', align: 'right', base: 'middle' });
-        else label(ctx, val, bx + 8, by + bh / 2 + 0.5, { size: 12.5, weight: 600, fam: 'mono', color: row.strong ? C.brk : C.ink, base: 'middle' });
+        // no room after the bar (narrow screens): put the value at the right end of the label row,
+        // so it is never drawn in white on a thin bar
+        const above = bx + 8 + tw > w - pr;
+        const lf = fit(ctx, row.label, w - pl - pr - 10 - (above ? tw + 12 : 0), 13, row.strong ? 600 : 400);
+        label(ctx, row.label, pl + 4, y + 6, { size: lf, weight: row.strong ? 600 : 400, color: row.strong ? C.ink : C.ink2 });
+        ctx.fillStyle = row.c;
+        roundRect(ctx, pl, by, Math.max(2, bx - pl), bh, bh / 2); ctx.fill();
+        const vc = row.strong ? C.brk : C.ink;
+        if (above) label(ctx, val, w - pr, y + 6, { size: 12.5, weight: 600, fam: 'mono', color: vc, align: 'right' });
+        else label(ctx, val, bx + 8, by + bh / 2 + 0.5, { size: 12.5, weight: 600, fam: 'mono', color: vc, base: 'middle' });
       });
     },
   };
@@ -802,7 +781,7 @@
     text(ctx, den, cx, top + fs * 2.45, { size: fs, weight: 600, fam: 'mono', color, align: 'center' });
   }
 
-  /* ---------- the spike chart (UI.bars on an overlay canvas) ---------- */
+  // ---- the spike chart (UI.bars on an overlay canvas) ----
   const BAR_PAD = { l: 44, r: 16, t: 58, b: 46 };
   function yMaxOf() { return Math.max(...S.qft.probs) * 1.15; }
   function barGeom(w, h, y) {
@@ -846,9 +825,7 @@
     run('logical', 500, UI.ease.out, (t) => { A.logical = from + (to - from) * t; });
   }
 
-  /* ------------------------------------------------------------------ */
-  /* DOM                                                                 */
-  /* ------------------------------------------------------------------ */
+  // ---- dom ----
 
   function build(root) {
     root.innerHTML =
@@ -886,7 +863,7 @@
         more('What exactly is drawn?', '<p>QFT stands for quantum Fourier transform. It does not try every answer; it makes waves interfere. The inputs <span class="num">x = 0, r, 2r, …</span> share one output. For each reading <span class="num">y</span>, arrow <span class="num">j</span> is turned by <span class="num">2π·x·y/Q</span>, and the red arrow is their sum. The chance of reading <span class="num">y</span> grows with the square of its length.</p>')) +
 
       step('measure', 4, 'Measure',
-        '<p>Reading the machine gives one number, almost always on a spike. Each reading can land on a different spike.</p>' +
+        '<p>Reading the machine gives one number, which usually lands on or next to a spike. Each reading can land on a different spike.</p>' +
         '<p class="a1-result a1-res-measure" aria-live="polite"></p>' +
         '<div class="actions"><button type="button" class="btn break a1-measure">Measure</button></div>' +
         '<p class="small a1-hist"></p>' +
@@ -996,13 +973,12 @@
   function go(name) {
     const el = dom.root.querySelector('.step[data-step="' + name + '"]');
     if (!el) return;
-    if (el.scrollIntoView) el.scrollIntoView({ behavior: UI.reduced ? 'auto' : 'smooth', block: 'center' });
+    // phones: the sticky picture sits on top, so land the step just below it (CSS scroll-margin-top on .step)
+    if (el.scrollIntoView) el.scrollIntoView({ behavior: UI.reduced ? 'auto' : 'smooth', block: matchMedia('(max-width: 900px)').matches ? 'start' : 'center' });
     scrolly.activate(name);
   }
 
-  /* ------------------------------------------------------------------ */
-  /* Autoplay: N = 15, a = 7, measure until useful, open the lock         */
-  /* ------------------------------------------------------------------ */
+  // ---- autoplay: N = 15, a = 7, measure until we get a useful y, open the lock ----
 
   async function autoplay(opts) {
     if (busy) return false;
@@ -1038,9 +1014,7 @@
     }
   }
 
-  /* ------------------------------------------------------------------ */
-  /* Init                                                                */
-  /* ------------------------------------------------------------------ */
+  // ---- init ----
 
   function init() {
     const root = document.getElementById('act1-root');

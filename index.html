@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Break It, Then Lock It</title>
+  <title>Lattice</title>
   <meta name="description" content="A hands-on explainer: watch Shor's algorithm pick the RSA lock, then see why lattice cryptography (ML-KEM) holds against quantum computers.">
   <meta name="theme-color" content="#ffffff">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Break It, Then Lock It">
+  <meta property="og:title" content="Lattice">
   <meta property="og:description" content="Watch a quantum computer pick the lock that guards today's internet, then see the new lock that holds.">
   <meta property="og:url" content="https://farrizjoy.github.io/QuantaQrious/">
   <meta property="og:image" content="https://farrizjoy.github.io/QuantaQrious/assets/og.png">
@@ -15,7 +15,7 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://farrizjoy.github.io/QuantaQrious/assets/og.png">
-  <meta name="twitter:title" content="Break It, Then Lock It">
+  <meta name="twitter:title" content="Lattice">
   <meta name="twitter:description" content="Watch a quantum computer pick the lock that guards today's internet, then see the new lock that holds.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M10 14V10a6 6 0 0 1 12 0v4' fill='none' stroke='%231f45d6' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='6' y='14' width='20' height='15' rx='3' fill='%23d9401e'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,7 +29,7 @@
 <body>
   <header class="topbar">
     <div class="wrap">
-      <a class="brand" href="#top">Break it, <b>then</b> <i>lock it</i></a>
+      <a class="brand" href="#top">Lattice</a>
       <nav class="topnav" aria-label="Sections">
         <a href="#act1">Act 1</a>
         <a href="#act2">Act 2</a>
@@ -45,7 +45,8 @@
     <section id="top" class="band hero">
       <div class="wrap hero-grid">
         <div class="hero-text">
-          <h1>Break it, <span class="break">then</span> <span class="lock">lock&nbsp;it.</span></h1>
+          <h1>Lattice</h1>
+          <p class="hero-tag">Break it, <span class="break">then</span> <span class="lock">lock&nbsp;it.</span></p>
           <p class="lede">A quantum computer could pick the lock that guards today's internet. Watch how, then see the new lock that holds.</p>
           <div class="actions">
             <a class="btn" href="#act1">Start</a>
@@ -172,8 +173,8 @@
         <dl class="gloss-list" id="gloss-list">
           <div><dt>Modular arithmetic</dt><dd>Arithmetic that wraps around like a clock: <span class="num">a mod N</span> is the remainder after dividing by N.</dd></div>
           <div><dt>Period</dt><dd>How long a pattern takes to repeat; <span class="num">7<sup>x</sup> mod 15</span> runs 1, 7, 4, 13, 1… so its period is 4.</dd></div>
-          <div><dt>Qubit</dt><dd>A quantum bit that, until measured, holds a weighted mix of 0 and 1.</dd></div>
-          <div><dt>Superposition</dt><dd>A weighted mix of many values at once; measuring it gives just one, at random.</dd></div>
+          <div><dt>Qubit</dt><dd>A quantum bit. Until it is measured it holds an amplitude for 0 and one for 1, and amplitudes can add up or cancel.</dd></div>
+          <div><dt>Superposition</dt><dd>A state with an amplitude for each value. Measuring gives one value, with probability equal to its amplitude squared.</dd></div>
           <div><dt>Interference</dt><dd>Amplitudes add like waves: matching ones grow, opposite ones cancel.</dd></div>
           <div><dt>QFT</dt><dd>The quantum Fourier transform turns a repeating pattern into sharp peaks that reveal its period.</dd></div>
           <div><dt>Continued fractions</dt><dd>A classical trick that finds the simple fraction nearest a decimal, used to read off the period.</dd></div>

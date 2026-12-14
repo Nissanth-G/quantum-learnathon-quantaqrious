@@ -1,11 +1,7 @@
 /*
- * hero.js — the opening animation on #hero-canvas.
- * A ~10 s loop told in thin lines:
- *   1. a vermilion padlock (today's RSA lock);
- *   2. a regular wave pattern (a nod to period finding) washes in, the lock cracks open;
- *   3. it dissolves into a cobalt lattice with two basis arrows and faint noise;
- *      a new lock forms from the lattice and holds while the waves pass through.
- * Reduced motion: one still frame of the lattice lock.
+ * hero.js: intro animation on #hero-canvas, loops every ~10s.
+ * Red RSA lock -> waves (period finding) crack it -> blue lattice lock that the
+ * waves can't break. With reduced motion we just draw the last frame.
  */
 (function () {
   'use strict';
@@ -29,7 +25,7 @@
   var smooth = function (v) { return v * v * (3 - 2 * v); };
   var eo = UI.ease.out, eio = UI.ease.inOut;
 
-  /* ---------- geometry, rebuilt on resize ---------- */
+  // geometry, rebuilt on resize
   var G = null;
   function build(w, h) {
     var S = Math.min(w, h) * 0.9;
@@ -83,7 +79,6 @@
       bodyTop: bodyTop, bodyBot: bodyBot, kx: kx, ky: ky, kr: kr, g: g, b1: b1, b2: b2, a0: a0, dots: dots };
   }
 
-  /* ---------- drawing helpers ---------- */
   function rrect(ctx, x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
@@ -116,7 +111,6 @@
     ctx.strokeStyle = stroke; ctx.lineWidth = G.tt * 2 + 1.5; ctx.stroke();
     ctx.strokeStyle = wash; ctx.lineWidth = Math.max(1, G.tt * 2 - 1.5); ctx.stroke();
     ctx.restore();
-    // body
     var x = G.cx - G.bodyW / 2;
     rrect(ctx, x, G.bodyTop, G.bodyW, G.bodyH, G.S * 0.035);
     ctx.fillStyle = wash; ctx.fill();
@@ -201,7 +195,7 @@
       ctx.beginPath(); ctx.arc(d.x, d.y, 1.3 + 1.2 * f, 0, 6.283); ctx.fill();
     }
     ctx.restore();
-    // a hairline silhouette so the shape reads at a glance
+    // thin outline so you can actually see it's a lock
     if (outline > 0) {
       ctx.save();
       ctx.globalAlpha = outline * 0.5;
@@ -220,7 +214,7 @@
     cap.className = 'hero-cap ' + cls;
   }
 
-  /* ---------- the story ---------- */
+  // the actual timeline (t in seconds)
   var T = 0;
   function scene(ctx, w, h) {
     if (!G || G.w !== w || G.h !== h) build(w, h);
@@ -229,7 +223,7 @@
     ctx.save();
     ctx.globalAlpha = 1;
 
-    // 1–2: waves wash in, lock cracks as the front passes its centre
+    // 1-2: waves come in, lock cracks when the wave front reaches its centre
     var front = -0.1 * w + seg(t, 0.8, 3.8) * 1.3 * w;
     var tc = 0.8 + (G.cx + 0.1 * w) / (1.3 * w) * 3.0;
     var open = eo(seg(t, tc, tc + 0.9));

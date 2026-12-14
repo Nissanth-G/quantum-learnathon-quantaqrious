@@ -1,8 +1,4 @@
-/* ============================================================
-   Act 2 "Lock it" — scoped under .act2.
-   Uses the tokens and primitives in style.css; only adds what
-   this act needs (stage charts, equation table, small lines).
-   ============================================================ */
+/* act2.css: Act 2 only (everything under .act2). Stage charts, equation table, small readouts. */
 
 .act2 .a2-stage { touch-action: manipulation; }
 /* caption: a solid strip so it never sits on top of dots */
@@ -14,7 +10,9 @@
 
 /* the stage morphs into two stacked charts on step 6 */
 .act2 .a2-charts {
-  position: absolute; inset: 14px 14px 40px; display: grid; grid-template-rows: 1fr 1fr; gap: 14px;
+  /* covers the whole stage (dots and arrows hidden) and stops above the caption strip */
+  position: absolute; inset: 0; padding: 14px 14px 50px; background: var(--zone);
+  display: grid; grid-template-rows: 1fr 1fr; gap: 14px;
   opacity: 0; transform: translateY(10px); pointer-events: none;
   transition: opacity .25s var(--ease), transform .25s var(--ease);
 }
@@ -74,11 +72,12 @@
 .act2 .a2-seg-bit { margin-top: 4px; }
 
 @media (max-width: 900px) {
-  .act2 .a2-charts { inset: 10px 10px 34px; gap: 8px; }
+  .act2 .a2-charts { padding: 10px 10px 48px; gap: 8px; }
   .act2 .a2-chart { padding: 6px 6px 2px; }
   .act2 .a2-chart-h { font-size: 12px; }
 }
 @media (max-width: 420px) {
+  .act2 .stage .cap { padding: 6px 12px 8px; font-size: 12.5px; line-height: 1.4; }
   .act2 .a2-eq th, .act2 .a2-eq td { padding: 4px 5px; }
   .act2 .a2-eq table { font-size: 12.5px; }
 }
