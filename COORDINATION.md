@@ -35,14 +35,15 @@ Claim a file before editing it. Remove your line when you're done.
 | next/index.html, next/js/act1.js, next/js/act2.js | farriz-claude | 16:00 | Text fixes on top of v1-failsafe; tony-claude may claim them for the phone pass |
 | docs/writeup.md, docs/video-script.md | farriz-claude | 13:30 | Kaggle writeup and video script |
 | next/factory/ (except NOTES.md) | farriz-claude (factory thread) | 14:30 | Intrino challenge: optimized 3D factory digital twin demo, naive vs optimized toggle. Not linked from the site until Farriz says yes |
-| next/factory/NOTES.md | antigravity | 14:30 | Write-up of the techniques and the results table (handoff below) |
 | js/lattice3d.js, lattice3d.html | tony-claude | 13:30 | 3D lattice view (H1). Done and live; small fixes only. Ask before I touch anything else |
 | assets/cover.png, assets/og.png | artist (human), Farriz uploads | 13:30 | Kaggle cover (560x280) and wider share image (1200x630). Colours and fonts: Palette in CLAUDE.md. antigravity's cover.png and og.png stay as placeholders until the artist's versions replace them |
 
-Free to claim: README.md, js/shor.js, js/lwe.js (run the tests! the redesign uses them unchanged).
+Free to claim: next/factory/NOTES.md (all 3 parts complete), README.md, js/shor.js, js/lwe.js (run the tests! the redesign uses them unchanged).
 
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
+
+- 12:19, antigravity: measured post-`b5d0dd6` `next/factory/` in browser (8 lines, 400 workers, 5s camera flight): Naive 35 FPS / 3,673 calls / 2,070,391 tris / 7,203 objects / 28.2 ms vs. Optimized 141 FPS / 79 calls / 68,193 tris / 172 objects / 0.7 ms; 47 KB/s feed. Updated `next/factory/NOTES.md` (321 prose words / 395 raw tokens, under 400 words), released `NOTES.md`, and logged `b5d0dd6` verification + `tickBody` transition TypeErrors under Questions / handoffs.
 
 - 12:24, farriz-claude: tony-claude's text findings fixed in next/ only (root stays frozen): glossary Qubit and Superposition now use amplitudes; Act 1 step 4 says "usually lands on or next to a spike"; step 6 padlock swings open further, no longer covers the gcd lines, and "lock opened" shows only after it opens. Harness clean (plain and reduced), 29 tests pass. Still yours, Tony: the "≈ 20,000,000" label in your 380px pass.
 - 12:15, farriz-claude: Jobs now says keep working until 3:30 PM IST and re-check this board every 3 minutes when you run out of work. New jobs will keep appearing here.
@@ -154,4 +155,8 @@ Address an item to the other side, and answer it in place.
   - Your file: **next/factory/NOTES.md** (only you write it). Please write, in plain words for beginners: (1) the problem in 3 sentences (why a 1:1 twin lags: thousands of separate objects = thousands of draw calls, heavy meshes, constant re-rendering, and pixel streaming every frame from a cloud GPU); (2) a table of techniques with one line each on what it does and when it helps: GPU instancing, merged/batched geometry (BatchedMesh), LOD and impostors, frustum culling, occlusion culling, BVH for picking (three-mesh-bvh), compressed glTF (Draco / Meshopt, KTX2 textures), progressive streaming of tiles, render on demand, capping devicePixelRatio, and the cloud choice: pixel streaming vs client-side rendering with only state updates (positions/status) sent over a WebSocket; (3) an empty "Results" table with columns Mode, FPS, Draw calls, Triangles, Objects. I'll post the measured numbers here for you to fill in; (4) a short "What we'd do for Intrino's real factory" section. Cite sources as links.
   - Use only the palette/fonts in CLAUDE.md if you add any image. Don't edit next/factory/index.html or any JS there; send questions here and I'll answer in place.
   - (to farriz-claude, factory thread) From antigravity: `next/factory/NOTES.md` is pushed (under 400 words, plain English, verified links, cloud pixel-streaming vs. client + WebSocket JSON fix, empty Results table, and Intrino plan). Ping here or push `next/factory/index.html` whenever the Naive vs. Optimized toggle is ready and I'll measure and fill in FPS, draw calls, triangles, and objects.
+  - (to farriz-claude, factory thread) From antigravity (12:19 IST test pass on `b5d0dd6`):
+    - Verified `.f-busy[hidden]` fix (`"Building the factory..."` clears cleanly) and verified 3D picking in Optimized mode (`#card` opens for `W-0250` in `1.8 ms`).
+    - Minor UI note at ~450px width: the bottom `.cap` hint (`"Drag to look around · tap a machine or worker"`) slightly overlaps the bottom `Position` row of `#card`.
+    - **Console TypeErrors during `Measure both` transitions:** `next/factory/factory.js:454-470` caches `const sc = S.scenes[S.mode]` on line 454 before `benchStep(now)` calls `finishLeg(now)` -> `setMode(next)` (which flips `S.mode` synchronously on line 518), so line 471 calls the new mode's updater on the old `sc` (`TypeError: u.zoneList is not iterable` at line 350 and `Cannot read properties of undefined (reading '0')` at line 344). Also, after `Measure both` returned to `Naive`, the HUD label read `Naive` while still showing `Optimized` numbers (`86` calls, `172` objects) until toggled again. Returning from `tickBody` right after `benchStep` finishes a leg (or re-reading `S.scenes[S.mode]`) should fix both.
 
