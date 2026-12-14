@@ -1,0 +1,140 @@
+/* act2.css — styles for Act 2 "Lock It" (js/act2.js). Uses variables from style.css. */
+
+.act2 { display: flex; flex-direction: column; gap: 1.25rem; }
+.act2 h3 { margin: 0.2rem 0 0.6rem; }
+.act2 h4 { margin: 1.4rem 0 0.4rem; color: var(--lock); }
+.act2 p { line-height: 1.55; }
+
+.a2-intro h2 { margin-bottom: 0.4rem; color: var(--lock); }
+.a2-intro p { color: var(--muted); max-width: 70ch; }
+
+.a2-step { position: relative; }
+.a2-step .step-label { color: var(--lock); }
+
+/* "Why it matters" footer line on every card */
+.a2-why {
+  margin: 1rem 0 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid color-mix(in srgb, var(--muted) 25%, transparent);
+  font-size: 0.95rem;
+}
+.a2-why strong { color: var(--lock); }
+
+.a2-small { font-size: 0.9rem; }
+.a2-muted { color: var(--muted); }
+.a2-b1 { color: var(--lock); font-weight: 600; }
+.a2-b2 { color: var(--accent); font-weight: 600; }
+.a2-target { color: var(--warn); font-weight: 600; }
+
+/* Canvases: centred, crisp, no page scrolling while dragging on touch */
+.a2-canvas-wrap { width: 100%; display: flex; justify-content: center; margin: 0.75rem 0; }
+.a2-canvas-wrap canvas {
+  display: block;
+  background: var(--panel-2);
+  border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--muted) 20%, transparent);
+  touch-action: none;
+  max-width: 100%;
+}
+.a2-canvas-wrap canvas:focus-visible { outline: 2px solid var(--lock); outline-offset: 3px; }
+#a2-c4 { cursor: crosshair; }
+
+.a2-readout { min-height: 1.5em; margin: 0.4rem 0; }
+.a2-warn { border-left: 3px solid var(--warn); }
+
+/* Pressed state for toggle buttons */
+.a2-toggle[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--lock) 22%, transparent);
+  border-color: var(--lock);
+  color: var(--text);
+}
+.act2 select.btn { appearance: auto; }
+.act2 .controls label { color: var(--muted); align-self: center; }
+
+/* Sliders */
+.a2-slider { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin: 0.75rem 0; }
+.a2-slider label { color: var(--muted); min-width: 6em; }
+.a2-slider input[type="range"] { flex: 1 1 200px; accent-color: var(--lock); }
+
+/* Step 3: big brute-force number */
+.a2-dimout {
+  background: var(--panel-2);
+  border-radius: var(--radius);
+  padding: 0.9rem 1rem;
+  margin: 0.5rem 0;
+}
+.a2-dimrow { margin-bottom: 0.3rem; }
+.a2-big { font-size: clamp(1.3rem, 4vw, 1.9rem); color: var(--warn); font-weight: 700; word-break: break-word; }
+
+/* Step 4: score pills */
+.a2-score { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.a2-pill-good { border-color: var(--ok); color: var(--ok); }
+.a2-pill-bad { border-color: var(--danger); color: var(--danger); }
+
+/* Step 5: equation table */
+.a2-table-wrap { overflow-x: auto; margin: 0.75rem 0; -webkit-overflow-scrolling: touch; }
+.a2-eq { border-collapse: collapse; font-size: 0.9rem; min-width: 100%; }
+.a2-eq caption { caption-side: top; text-align: left; color: var(--muted); font-family: inherit; font-size: 0.85rem; padding-bottom: 0.4rem; }
+.a2-eq th, .a2-eq td { padding: 0.3rem 0.55rem; text-align: right; white-space: nowrap; }
+.a2-eq thead th { color: var(--muted); font-weight: 600; border-bottom: 1px solid color-mix(in srgb, var(--muted) 30%, transparent); }
+.a2-eq tbody tr:nth-child(odd) { background: color-mix(in srgb, var(--panel-2) 70%, transparent); }
+.a2-eq td:last-child { color: var(--lock); }
+.a2-ecol { color: var(--warn); }
+.a2-ecol.a2-hide { color: var(--muted); opacity: 0.45; }
+.a2-ecol.a2-enz:not(.a2-hide) { font-weight: 700; }
+
+/* Result boxes (attack, decryption) */
+.a2-result {
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  border-left: 4px solid;
+  display: flex; flex-direction: column; gap: 0.25rem;
+}
+.a2-result.ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.a2-result.bad { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+.a2-result.ok b:first-child { color: var(--ok); }
+.a2-result.bad b:first-child { color: var(--danger); }
+
+/* Decryption number line 0..96: teal zones near 0 (both ends wrap), violet near 48 */
+.a2-numline {
+  position: relative;
+  height: 28px;
+  margin: 0.8rem 0 1.6rem;
+  border-radius: 6px;
+  background: var(--panel-2);
+}
+.a2-zone { position: absolute; top: 0; bottom: 0; }
+.a2-zone0a { left: 0; width: 25%; background: color-mix(in srgb, var(--lock) 28%, transparent); border-radius: 6px 0 0 6px; }
+.a2-zone1 { left: 25%; width: 50%; background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.a2-zone0b { right: 0; width: 25%; background: color-mix(in srgb, var(--lock) 28%, transparent); border-radius: 0 6px 6px 0; }
+.a2-marker {
+  position: absolute; top: -5px; bottom: -5px; width: 4px;
+  transform: translateX(-2px);
+  background: var(--warn); border-radius: 2px;
+  box-shadow: 0 0 8px var(--warn);
+  transition: left 0.35s ease;
+}
+.a2-tick { position: absolute; top: 32px; transform: translateX(-50%); font-size: 0.75rem; color: var(--muted); font-family: var(--mono); }
+
+/* Noise drift meter */
+.a2-meter { height: 8px; border-radius: 4px; background: var(--panel-2); margin-top: 0.5rem; overflow: hidden; }
+.a2-meter-fill { height: 100%; background: var(--ok); transition: width 0.35s ease; }
+.a2-meter-fill.bad { background: var(--danger); }
+
+/* Step 6: two charts side by side, stacked on phones */
+.a2-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 0.75rem 0; }
+.a2-charts figure { margin: 0; min-width: 0; }
+.a2-charts figcaption { font-size: 0.9rem; color: var(--muted); margin-top: 0.3rem; }
+.a2-charts .chart { min-height: 280px; width: 100%; }
+
+@media (max-width: 760px) {
+  .a2-charts { grid-template-columns: 1fr; }
+  .act2 .controls { gap: 0.5rem; }
+  .act2 .controls .btn { flex: 1 1 auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .a2-marker, .a2-meter-fill { transition: none; }
+}
+.act2 [hidden] { display: none !important; }
