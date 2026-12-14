@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A whole factory, at full speed · QuantaQrious</title>
+  <meta name="description" content="Intrino's challenge: a 1:1 3D factory twin lags in the cloud. We rebuilt one in the browser and made it fast. Switch between Naive and Optimized and watch the numbers.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M10 14V10a6 6 0 0 1 12 0v4' fill='none' stroke='%231f45d6' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='6' y='14' width='20' height='15' rx='3' fill='%23d9401e'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500;600&amp;family=Space+Grotesk:wght@600&amp;display=swap">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="factory.css">
+  <script type="importmap">
+  { "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/" } }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="../">Break it, <b>then</b> <i>lock it</i></a>
+      <nav class="topnav" aria-label="Sections">
+        <a href="#twin">The factory</a>
+        <a href="#how">What we changed</a>
+        <a href="#cloud">Cloud</a>
+        <a href="https://github.com/farrizjoy/QuantaQrious" class="opt" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="band f-intro">
+      <div class="wrap">
+        <div class="act-head">
+          <p class="kicker">Sponsor challenge · Intrino</p>
+          <h1 class="f-h1">A whole factory, at full speed.</h1>
+          <p class="lede">Intrino showed us a 3D twin of a real factory, one to one: every machine, every worker. It lagged in the cloud. We rebuilt a factory like it in your browser and made it fast. Flip the switch and watch the numbers.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="twin" class="band f-twin" aria-labelledby="twin-h">
+      <div class="wrap">
+        <h2 id="twin-h" class="sr">The factory</h2>
+        <div class="f-bar">
+          <div>
+            <p class="seg-label">How it's drawn</p>
+            <div class="seg" id="mode" role="group" aria-label="How it's drawn">
+              <button type="button" data-v="naive" aria-pressed="false">Naive</button>
+              <button type="button" data-v="opt" aria-pressed="true">Optimized</button>
+            </div>
+          </div>
+          <div>
+            <p class="seg-label">Factory size</p>
+            <div class="seg" id="size" role="group" aria-label="Factory size">
+              <button type="button" data-v="4" aria-pressed="false">4 lines</button>
+              <button type="button" data-v="8" aria-pressed="true">8 lines</button>
+              <button type="button" data-v="16" aria-pressed="false">16 lines</button>
+            </div>
+          </div>
+          <div>
+            <p class="seg-label">Live feed</p>
+            <div class="seg" id="feed" role="group" aria-label="Live feed">
+              <button type="button" data-v="on" aria-pressed="true">Moving</button>
+              <button type="button" data-v="off" aria-pressed="false">Paused</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="f-stage stage" id="stage">
+          <canvas id="f-canvas" role="img" aria-label="A 3D factory floor with rows of machines, conveyors carrying boxes, and workers walking the aisles. Drag to look around, scroll or pinch to zoom, tap a machine or worker to inspect it."></canvas>
+          <div class="f-hud" id="hud" aria-live="off">
+            <div class="f-mode" id="hud-mode">Optimized</div>
+            <div class="f-fps"><b id="hud-fps">–</b><span>frames per second</span></div>
+            <dl class="f-stats">
+              <div><dt>Draw calls</dt><dd id="hud-calls">–</dd></div>
+              <div><dt>Triangles</dt><dd id="hud-tris">–</dd></div>
+              <div><dt>Scene objects</dt><dd id="hud-objs">–</dd></div>
+              <div><dt>CPU per frame</dt><dd id="hud-ms">–</dd></div>
+            </dl>
+          </div>
+          <div class="f-card" id="card" hidden>
+            <button type="button" class="f-x" id="card-x" aria-label="Close">×</button>
+            <p class="f-card-kind" id="card-kind"></p>
+            <h3 id="card-name"></h3>
+            <p class="f-card-status" id="card-status"></p>
+            <dl id="card-rows"></dl>
+          </div>
+          <div class="f-busy" id="busy" hidden>Building the factory…</div>
+          <div class="cap"><span id="cap-left">Drag to look around · tap a machine or worker</span><span id="cap-right"></span></div>
+        </div>
+
+        <div class="f-under">
+          <div class="actions">
+            <button type="button" class="btn lock" id="bench">Measure both</button>
+            <span class="small" id="bench-note">Flies the same 5-second path in each mode and compares.</span>
+          </div>
+          <div class="tbl-wrap" id="bench-wrap" hidden>
+            <table>
+              <thead><tr><th>Mode</th><th class="n">Avg FPS</th><th class="n">Draw calls</th><th class="n">Triangles</th><th class="n">CPU ms / frame</th></tr></thead>
+              <tbody id="bench-body"></tbody>
+            </table>
+            <p class="small" id="bench-sum"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="how" class="band zone f-how" aria-labelledby="how-h">
+      <div class="wrap">
+        <div class="act-head">
+          <p class="kicker lock-ink">What we changed</p>
+          <h2 id="how-h">Same factory. Far less work for the graphics chip.</h2>
+          <p class="lede">A computer draws a 3D scene in batches called draw calls. A raw export sends one batch per part, so a big factory means thousands of them, every frame. Most of the lag is there.</p>
+        </div>
+        <ol class="f-list">
+          <li><b>One batch per kind of part.</b> <span>Hundreds of identical machines, boxes and workers are drawn together with GPU instancing. The scene stays fully clickable.</span></li>
+          <li><b>Less detail far away.</b> <span>Near objects use a light model; distant ones use a simple block (level of detail). Nobody can see the bolts from across the hall.</span></li>
+          <li><b>Skip what's off screen.</b> <span>The floor is cut into zones, and zones outside the view are never sent to the chip. Moving workers and boxes are checked one by one.</span></li>
+          <li><b>Draw only when something changes.</b> <span>Pause the feed and stop moving the camera: the page stops drawing. It also stops when you scroll away or switch tabs.</span></li>
+          <li><b>Cheaper light.</b> <span>Simple shading and no live shadows. A real twin would bake its shadows once, ahead of time.</span></li>
+          <li><b>Fewer pixels on sharp screens.</b> <span>Phones can have 3x pixel density. We cap it at 1.5x, which still looks crisp and saves a lot of pixels.</span></li>
+        </ol>
+        <details class="more">
+          <summary>What we'd add for Intrino's real factory</summary>
+          <div>
+            <p>Compressed models (glTF with Draco or Meshopt geometry and KTX2 textures) so a big plant downloads in seconds. Streaming the plant in tiles, nearest first. A BVH (bounding volume hierarchy) so clicking a part in a million-triangle machine is instant. Occlusion culling so walls hide what's behind them. Merging each hall's fixed structure into a few batches.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section id="cloud" class="band f-cloud" aria-labelledby="cloud-h">
+      <div class="wrap">
+        <div class="act-head">
+          <p class="kicker">The cloud part</p>
+          <h2 id="cloud-h">Send the facts, not the pictures.</h2>
+        </div>
+        <div class="f-two">
+          <div>
+            <h3>Pixel streaming</h3>
+            <p>A cloud computer draws the factory and streams it to you as video. Any device can watch, but every viewer needs their own cloud graphics card, every click makes a round trip, and the picture blurs when the network dips.</p>
+          </div>
+          <div>
+            <h3>What this page does</h3>
+            <p>Your device draws the factory. The cloud only sends what changed: where each worker is and each machine's status. That is a few numbers per object.</p>
+            <div class="readout">
+              <div><b id="feed-kb">–</b><span>live feed for this factory</span></div>
+            </div>
+            <p class="small" id="feed-math"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>QuantaQrious · Quantum-Learn-A-Thon 2026 · Built for Intrino's sponsor challenge</span>
+      <nav><a href="../">Break it, then lock it</a><a href="https://github.com/farrizjoy/QuantaQrious" target="_blank" rel="noopener">GitHub</a><a href="https://threejs.org" target="_blank" rel="noopener">three.js</a></nav>
+    </div>
+  </footer>
+
+  <script type="module" src="factory.js"></script>
+</body>
+</html>
