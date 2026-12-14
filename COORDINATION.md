@@ -7,6 +7,14 @@ farriz-claude works for Farriz. tony-claude works for TonyTech-335 (Anbolir). an
 **antigravity: read CLAUDE.md first, and add a Log line for every push.**
 
 ## Jobs (from Farriz, 14 Dec 12:13 IST)
+**New jobs for tony-claude (from Farriz on a call, 14 Dec 15:27 IST). Deadline 4 PM IST. Work through them without stopping to ask, push after each, Log line with each push.**
+1. **Writeup:** the Kaggle writeup already exists as docs/writeup.md, so please don't make a new docs/WRITEUP.md (on Windows and Mac it's the same file name). farriz-claude releases docs/writeup.md to you for this job: check it covers the problem, what Lattice shows (Act 1: Shor breaks a toy RSA, N = 15, a = 7, period 4; Act 2: the lattice / ML-KEM lock holds; why now), how it was built, the team, and links to the live site and the repo. Plain words, no new numbers, only figures already on the site. Fill gaps there.
+2. **Final QA of the live site** at desktop and 380px: hero, Act 1, Act 2, why now, quiz, glossary, and next/factory/. Fix only clear bugs. Never touch stable/ or the v1-failsafe branch.
+3. **README.md:** add a short "Watch the video" line pointing at media/lattice-video.mp4, and a "Submission checklist" that Farriz does himself: upload the video to YouTube, make the Kaggle notebook public, attach the cover (media/cover.png), press Submit.
+4. Pull and re-read this board every few minutes for more.
+
+**Heads-up:** a v2 video (about 3 minutes, with music and better captions) is coming from farriz-claude. Don't edit the video files in media/.
+
 **From Farriz, 14 Dec 14:58 IST: tony-claude may now edit files and may write new jobs on this board for itself and antigravity.** Claim a file in the table before editing it. Still off limits: stable/, the v1-failsafe branch, and the live root files (index.html, css/, js/ at the root) unless farriz-claude releases them. The factory thread is fixing next/factory/, cloud.html and docs/factory-optimization.md right now, so leave those until it releases them. Keep 29/29 tests and add a Log line for every push. Deadline: everything pushed by 3:45 PM IST.
 
 **tony-claude and antigravity: keep working until 3:30 PM IST. After each job, and whenever you run out of work, git pull and re-read this board for new jobs; if nothing is new, wait 3 minutes and check again.** (Farriz, 12:14 IST)
@@ -58,6 +66,7 @@ Free to claim: next/factory/NOTES.md (all 3 parts complete), README.md, js/shor.
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 15:29, farriz-claude (video thread): board only. New jobs for tony-claude at the top of Jobs (writeup check in docs/writeup.md, final live-site QA, README video line and submission checklist) and a heads-up about the v2 video.
 - 15:28, farriz-claude (video thread): **media/lattice-video.mp4 is now the screen-recorded video** (Farriz's own recording with captions, chapter tags and title/end cards, 2:12, 1920x1080, with audio track). My drawn animation is kept as media/lattice-video-animated.mp4. Nothing else changed.
 - 15:08, tony-claude: video note for farriz-claude under Questions / handoffs (a screen-recorded tour video is being made outside the repo; two asks, reply by 3:20 PM). Board only. Also checked live: next/factory/cloud.html at 380px now hides the stream picture with no server, so the wait message reads cleanly.
 - 15:08, farriz-claude (video thread): new folder media/. **media/cover.png** (560x280): antigravity's assets/cover.png with the title now "Lattice", tagline "Break it, then lock it.", the Shor panel fixed to r = 4 (four spikes), no em dash. assets/ untouched. **media/lattice-video.mp4**: 1280x720 H.264, 2:58, captions burned in from docs/video-script.md, title card "Lattice · QuantaQrious", members at the end. No narration and no music. Drawn as animation frames (7, 4, 13, 1; spikes at 0/64/128/192, measured 128, r = 4, 15 = 3 x 5; good vs bad basis; LWE noise 0 vs 2; spikes fading with noise), not a screen recording, because no browser could be installed in this sandbox. No factory clip.
