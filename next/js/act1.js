@@ -602,7 +602,7 @@
       drawFrac(ctx, cx, 64, String(S.y), String(Q), big, C.ink);
       const steps = S.pf.steps;
       if (!S.pf.r || !steps.length) {
-        text(ctx, S.y === 0 ? '0 / Q = 0 says nothing about r' : 'No denominator below N works', cx, 64 + big * 2.6 + 30, { size: 14, color: C.ink2, align: 'center' });
+        text(ctx, S.y === 0 ? '0 / Q = 0 says nothing about r' : 'This y missed the spikes, so no fraction fits', cx, 64 + big * 2.6 + 30, { size: 14, color: C.ink2, align: 'center' });
         return;
       }
       text(ctx, '≈ ' + (S.y / Q).toFixed(4), cx, 64 + big * 2.6 + 14, { size: 13, fam: 'mono', color: C.ink3, align: 'center' });
@@ -625,6 +625,7 @@
         drawFrac(ctx, x, rowY + 6, String(st.p), String(st.q), fs, good ? C.brk : C.ink2);
         const ly = rowY + fs * 2.6 + 22;
         if (st.works) text(ctx, 'r = ' + st.works, x, ly, { size: 14, weight: 600, fam: 'mono', color: good ? C.brk : C.ink2, align: 'center' });
+        else if (st.close === false) text(ctx, 'too far', x, ly, { size: 12, color: C.ink3, align: 'center' });
         else text(ctx, S.a + sup(st.q) + ' ≠ 1', x, ly, { size: 12, fam: 'mono', color: C.ink3, align: 'center' });
         ctx.restore();
       });
@@ -859,7 +860,7 @@
     // fraction step
     const fm = q('.a1-fracmsg');
     if (S.y == null) fm.innerHTML = '<button type="button" class="link a1-back">Measure first</button>';
-    else if (!S.pf.r) fm.innerHTML = 'That one tells us nothing. <button type="button" class="link a1-back">Measure again</button>';
+    else if (!S.pf.r) fm.innerHTML = (S.y === 0 ? 'That one tells us nothing.' : 'That one landed between spikes, so no fraction fits.') + ' <button type="button" class="link a1-back">Measure again</button>';
     else fm.innerHTML = '<span class="status-ok">r = <span class="num">' + S.pf.r + '</span></span> from <span class="num">y = ' + S.y + '</span>';
     // open step
     const om = q('.a1-openmsg');
