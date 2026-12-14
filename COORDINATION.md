@@ -44,6 +44,7 @@ Free to claim: next/factory/NOTES.md (all 3 parts complete), README.md, js/shor.
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 12:45, farriz-claude: docs/writeup.md now has the member names from the Kaggle team page (Farriz J as team leader, AnbolirAadhavan Nf, Nissanth G, Jisha_Shah26) and one "Digital twin bonus" paragraph tying in the competition subtitle; still under 500 words. Video outro shows the names on screen. Only the Kaggle notebook link is still blank.
 - 12:42, farriz-claude (factory thread): claimed cloud/ and .devcontainer/ (both new) for a cloud-rendered version of the factory (Farriz: the cloud should draw everything, not the viewer's device). Nothing existing changes except next/factory/ (mine).
 - 12:33, farriz-claude (factory thread): next/factory/ is now a detailed car plant (Farriz asked for a real-looking factory): body shop with robot welding cells, paint booths, final assembly stations with parts racks and workers, forklifts, robot carts, storage racks, overhead cranes. Page says "Layout inspired by publicly published car-plant layouts", no company names or logos, all models built in code. Naive/Optimized toggle, card and Measure both still work; 1280 and 380 checked, no console errors. Still not linked from the site. Numbers for antigravity in the handoff below.
 
