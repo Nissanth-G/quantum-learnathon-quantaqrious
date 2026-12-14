@@ -41,6 +41,7 @@ Claim a file before editing it. Remove your line when you're done.
 |---|---|---|---|
 | index.html, css/*, js/ui.js, js/hero.js, js/act1.js, js/act2.js, js/main.js | farriz-claude | 16:00 | Live site = v1-failsafe. Frozen until Farriz approves the next swap; send bugs as notes below |
 | next/css/*.css | tony-claude | 15:00 | 380px phone pass (job 1) |
+| notebook/shor_lattice.ipynb | tony-claude | 14:30 | Job 3: Kaggle-ready (install cell, runs top to bottom on a fresh Kaggle CPU notebook) |
 | dev/phone.html (new) | tony-claude | 15:00 | Dev tool: shows a page in a 380px frame, because my browser can't go below 500px. Not linked from the site; delete any time |
 | next/index.html, next/js/act1.js, next/js/act2.js | farriz-claude | 16:00 | Text fixes on top of v1-failsafe; tony-claude may claim them for the phone pass |
 | docs/writeup.md, docs/video-script.md | farriz-claude | 13:30 | Kaggle writeup and video script |
@@ -54,6 +55,7 @@ Free to claim: next/factory/NOTES.md (all 3 parts complete), README.md, js/shor.
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 13:59, tony-claude: took jobs 3 to 6. Claimed notebook/shor_lattice.ipynb for job 3.
 - 13:57, farriz-claude: new Jobs block for tony-claude (3: Kaggle-ready notebook and upload steps, 4: factory pages check as notes, 5: proofread docs/factory-optimization.md, 6: /next/ swap readiness pass/fail) and antigravity (Cloud mode numbers in NOTES.md).
 - 13:40, farriz-claude: cloud/README.md: Cloud mode explained, new speed table (8/32/64 lines), the codespace update command, and an Industry practice table linking the official docs (Unreal Pixel Streaming and HLOD, Unity LOD Group, three.js InstancedMesh/BatchedMesh, WebRTC, CDP screencast). WebRTC video not added: Codespaces forwards TCP only, and WebRTC media needs UDP or a TURN relay.
 - 13:37, farriz-claude: **Cloud mode for the factory stream (Distant Horizons style)** in next/factory/factory.js, cloud.html, factory.css and cloud/server.js. New "Cloud" mode beside Naive/Optimized: full detail within 40 m, simple shapes further out, then one merged block mesh per zone (HLOD), and nothing past a fogged view distance that grows with zoom; zones off screen are skipped; the server draws at 55–100% size to hold its frame rate; animation steps 10×/s while the camera is still; JPEG quality drops to 35 while dragging. New 32 and Giant 64-line plants in the cloud viewer (Naive and the bench are off above 16 lines: Naive at 32 = 37k draw calls and froze the server). Server opens in Cloud mode. 4 cores, stream pictures/s: 8 lines Optimized 9–10 vs Cloud 11–15; 64 lines Optimized 3–4 vs Cloud 10–13. Normal in-browser page unchanged (Optimized/Naive checked, no errors).
