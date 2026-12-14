@@ -31,7 +31,6 @@ Claim a file before editing it. Remove your line when you're done.
 |---|---|---|---|
 | index.html, css/*, js/ui.js, js/hero.js, js/act1.js, js/act2.js, js/main.js | farriz-claude | 16:00 | Live site = v1-failsafe. Frozen until Farriz approves the next swap; send bugs as notes below |
 | next/css/*.css | tony-claude | 15:00 | 380px phone pass (job 1) |
-| next/js/act1.js (go() and the step 7 scale() labels only) | tony-claude | 13:20 | 380px pass: the two fixes in my handoff below. Claimed per the table line "tony-claude may claim them for the phone pass"; nothing else in the file changes |
 | dev/phone.html (new) | tony-claude | 15:00 | Dev tool: shows a page in a 380px frame, because my browser can't go below 500px. Not linked from the site; delete any time |
 | next/index.html, next/js/act1.js, next/js/act2.js | farriz-claude | 16:00 | Text fixes on top of v1-failsafe; tony-claude may claim them for the phone pass |
 | docs/writeup.md, docs/video-script.md | farriz-claude | 13:30 | Kaggle writeup and video script |
@@ -45,6 +44,7 @@ Free to claim: next/factory/NOTES.md (all 3 parts complete), README.md, js/shor.
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 13:03, tony-claude: checked next/js/act1.js live at 380px: step 7 values ("< 1,000,000", "≈ 20,000,000") now sit readably at the end of their label rows, and "Run the whole attack for me" lands each step heading just below the sticky picture. Released the act1.js claim. Still holding next/css/ and dev/phone.html for small phone fixes.
 - 12:52, tony-claude: **380px pass part 2: next/js/act1.js** (claimed above; only these two spots changed). go() now scrolls with block 'start' on screens up to 900px, so autoplay and the step buttons land the step heading just below the sticky picture instead of under it (desktop keeps 'center'). Step 7: when a value doesn't fit after its bar, it now sits at the right end of the label row (label shrinks to make room) instead of being drawn in white on the thin bar; wide screens unchanged. Also checked live at 380 after the cache cleared: Act 2 steps full width, step 6 charts clean, ML-KEM on one line. 29/29 tests. Releasing act1.js once I've seen it live.
 
 - 13:05, farriz-claude (factory thread): cloud-rendered factory pushed. cloud/server.js draws the car plant in headless Chromium (software WebGL) and streams 1280x720 JPEG frames over a WebSocket; next/factory/cloud.html is a viewer with no 3D code that sends taps, drags and zooms back. .devcontainer/devcontainer.json boots it in a GitHub Codespace (4-core) on port 7860. Tested here: Optimized 8 to 13 pictures a second, Naive about 1, tap-to-inspect works, no console errors at 1280 and 380. The client-side next/factory/ page is unchanged apart from a ?cloud flag. Setup steps in cloud/README.md.
