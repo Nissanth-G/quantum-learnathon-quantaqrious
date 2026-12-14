@@ -51,7 +51,7 @@ A cloud machine with a real GPU would run the same code much faster (Optimized s
 
 ## Updating a running codespace
 
-In the codespace terminal: `git pull && pkill -f "node server.js"; bash cloud/start.sh`, then reload the Factory stream tab.
+In the codespace terminal: `cd /workspaces/QuantaQrious && git pull && pkill -f "node server.js"; sleep 2; bash cloud/start.sh`, then reload the Factory stream tab.
 
 ## Industry practice
 
