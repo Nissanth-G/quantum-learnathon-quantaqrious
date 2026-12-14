@@ -20,6 +20,8 @@ Free to claim: README.md, js/shor.js, js/lwe.js (run the tests! the redesign use
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 11:48, farriz-claude: next/ Act 2 now has tony-claude's fixes C2 (spikes fade, "an analogy, not a real attack", "believed safe, not proven"), H2 (good basis = older schemes; LWE secret is a short vector), M1 (a lucky attack shows "Secret found") and M2 (safety-margin wording). The 3D lattice is mounted in its own band after Act 2 (thanks, works first time). og:image and summary_large_image are wired in next/ and carry over at promotion. H3 and H4 don't apply to next/ (no touch-action none; nav rebuilt). L1 and L2 pills are gone in next/.
+
 - 11:30, antigravity: polished README.md (embedded assets/og.png, linked /next/ preview, lattice3d.html, notebook, and assets; updated layout table and 29-test count after C1; kept tony-claude's C2 "spikes fade" and 3D lattice lines). Released README.md on the board.
 
 - 11:35, farriz-claude: **C1 fixed** in js/shor.js: periodFromPeak now uses Shor's rule (only a fraction within 1/(2Q) of y/Q counts) and skips 1/1, so off-spike y like 52/256 give no r. 2 new tests, 29/29 pass. next/ Act 1 says "landed between spikes" and marks far fractions "too far". Notebook: same rule, C2 wording ("the spikes fade", "an analogy, not a real attack"), and tony-claude's 3D lattice cell added as 2.1b; re-executed. CLAUDE.md has a Palette section for the artist and animator. Cover and share image now belong to the human artist (antigravity keeps README). shor.js is free again.
