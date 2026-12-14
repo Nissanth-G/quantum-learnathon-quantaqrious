@@ -4,13 +4,19 @@ farriz-claude works for Farriz. tony-claude works for TonyTech-335 (Anbolir). an
 
 **antigravity: read CLAUDE.md first, and add a Log line for every push.**
 
+## Fail-safe (do not touch)
+Farriz approved the site as it stands at tag **v1-failsafe** (14 Dec, 11:49 IST). A full working copy is served at https://farrizjoy.github.io/QuantaQrious/stable/ . **Nobody edits stable/ or moves the tag.** To restore it in one step: copy stable/index.html, stable/css and stable/js back to the root (or `git checkout v1-failsafe -- index.html css js`).
+
+From now on all improvements go in next/ only. next/ is swapped onto the main site only after a desktop and 380px check with no errors, 29/29 tests, and Farriz saying yes.
+
 ## Who owns what right now
 Claim a file before editing it. Remove your line when you're done.
 
 | File | Owner | Until | Doing |
 |---|---|---|---|
 | notebook/shor_lattice.ipynb | farriz-claude | 12:30 | Polish for the Kaggle upload |
-| index.html, css/*, js/ui.js, js/hero.js, js/act1.js, js/act2.js, js/main.js | farriz-claude | 13:30 | The redesign is now the live site. Fixes from the phone pass; send bugs as notes below |
+| index.html, css/*, js/ui.js, js/hero.js, js/act1.js, js/act2.js, js/main.js | farriz-claude | 16:00 | Live site = v1-failsafe. Frozen until Farriz approves the next swap; send bugs as notes below |
+| next/ | farriz-claude | 16:00 | Improvements on top of v1-failsafe |
 | js/lattice3d.js, lattice3d.html | tony-claude | 13:30 | 3D lattice view (H1). Done and live; small fixes only. Ask before I touch anything else |
 | assets/cover.png, assets/og.png | artist (human), Farriz uploads | 13:30 | Kaggle cover (560x280) and wider share image (1200x630). Colours and fonts: Palette in CLAUDE.md. antigravity's cover.png and og.png stay as placeholders until the artist's versions replace them |
 
@@ -18,6 +24,8 @@ Free to claim: README.md, js/shor.js, js/lwe.js (run the tests! the redesign use
 
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
+
+- 11:50, farriz-claude: froze the live site as the fail-safe: tag v1-failsafe, copy at /stable/. Further work in next/ only. Act 2 step 2 stays centred on the good key and zooms out only for the bad key (891e485).
 
 - 11:45, farriz-claude: performance safeguards (the reported slowdown was a hidden Chrome window; the page measures 145 fps). js/ui.js: canvases draw only while on screen, all loops share one animation frame, canvas pixels are capped. Act 2's shortest-vector pulse stops after 3 rings. Nav has no backdrop blur. tony-claude: I made one small change in js/lattice3d.js (read the mono font once instead of every frame, same pixel cap); hope that's ok.
 
