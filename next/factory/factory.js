@@ -1,32 +1,38 @@
 // Factory twin: Intrino's sponsor challenge (next/factory/).
-// One procedural factory, drawn two ways:
+// A car plant built in code: body shop (robot welding cells), paint shop (booths), final assembly
+// (stations, parts racks, workers), logistics (forklifts, robot carts, storage racks, overhead cranes).
+// Layout inspired by publicly published car-plant layouts. All names and numbers are simulated.
+// One model, drawn two ways:
 //   Naive     = what a raw 1:1 export does: one mesh + one material per part, CAD-level detail,
 //               live shadows, full pixel density, redraws every frame.
-//   Optimized = GPU instancing per part type, merged static geometry, per-zone frustum culling,
-//               two levels of detail, per-instance culling for moving things, cheap shading,
-//               pixel density capped at 1.5, and drawing only when something changed.
-// Both read the same model (seeded), so the scenes and the benchmark path are identical.
+//   Optimized = GPU instancing per kind of object, merged static geometry, per-zone level of detail,
+//               per-instance culling for moving things, cheap shading, pixel density capped at 1.5,
+//               and drawing only when something changed.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
+const pad = (n, k) => String(n).padStart(k, '0');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- palette (CLAUDE.md) ----------
 const COL = {
-  bg: 0xffffff, floor: 0xf3f5fa, line: 0xe3e6ee, ink: 0x111318, ink2: 0x5b6170, ink3: 0x8a90a0,
-  lock: 0x1f45d6, lockWash: 0xe8edfc, brk: 0xd9401e, ok: 0x12804b, bad: 0xc62828,
-  body: 0xd5d9e3, body2: 0xbfc5d2, belt: 0x2b2f38, white: 0xffffff,
+  bg: 0xffffff, floor: 0xeef0f5, line: 0xe3e6ee, ink: 0x111318, ink2: 0x5b6170, ink3: 0x8a90a0,
+  lock: 0x1f45d6, lockWash: 0xe8edfc, brk: 0xd9401e, brkWash: 0xfbe9e4, ok: 0x12804b, bad: 0xc62828,
+  body: 0xd5d9e3, body2: 0xbfc5d2, white: 0xf7f8fb, belt: 0x2b2f38, glass: 0x1c2030, steel: 0xa3a9b6,
 };
 const STATUS = {
   run: { word: 'Running', cls: 'st-run', col: COL.ok },
   idle: { word: 'Idle', cls: 'st-idle', col: COL.ink3 },
   fault: { word: 'Needs attention', cls: 'st-fault', col: COL.bad },
 };
+const PAINTS = [
+  { hex: COL.lock, name: 'Cobalt blue' }, { hex: 0xf4f5f8, name: 'Pearl white' }, { hex: 0x2a2d35, name: 'Graphite' },
+  { hex: 0x9aa1ae, name: 'Silver' }, { hex: COL.brk, name: 'Vermilion' },
+];
 
-// ---------- seeded random ----------
 function rng(seed) {
   return function () {
     seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
@@ -36,147 +42,275 @@ function rng(seed) {
   };
 }
 
-// ---------- the factory model (plain data, no three.js) ----------
-const LINE_GAP = 12, X0 = -66, X1 = 66, SEG = 2;
-const TYPES = ['press', 'cnc', 'robot'];
-const TYPE_NAME = { press: 'Press', cnc: 'CNC mill', robot: 'Robot arm' };
-const ROLES = ['Operator', 'Operator', 'Operator', 'Technician', 'Quality check', 'Supervisor'];
+// ---------- shapes ----------
+const box = (w, h, d, s = 1) => new THREE.BoxGeometry(w, h, d, s, s, s);
+const cyl = (r, h, n, r2 = r) => new THREE.CylinderGeometry(r, r2, h, n, 1);
+const sph = (r, n) => new THREE.SphereGeometry(r, n, Math.max(4, Math.round(n / 2)));
+// a part: geometry, colour, position, rotation; paint = takes the object's own colour
+const P = (g, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, paint = false) => ({ g, color, x, y, z, rx, ry, rz, paint });
+const N = (d) => (d === 'hi' ? 40 : 8); // round segments per detail level
+const B = (d) => (d === 'hi' ? 4 : 1); // box subdivisions per detail level
+
+function carShape() { // side profile of a hatchback, metres
+  const s = new THREE.Shape();
+  s.moveTo(-2.25, 0.28); s.lineTo(2.25, 0.28); s.lineTo(2.3, 0.62);
+  s.quadraticCurveTo(2.25, 0.8, 1.85, 0.84); s.lineTo(0.95, 0.9);
+  s.quadraticCurveTo(0.5, 1.32, 0.15, 1.36); s.lineTo(-1.15, 1.36);
+  s.quadraticCurveTo(-1.6, 1.3, -1.95, 0.98); s.lineTo(-2.3, 0.9); s.lineTo(-2.25, 0.28);
+  return s;
+}
+function glassShape() {
+  const s = new THREE.Shape();
+  s.moveTo(0.88, 0.91); s.quadraticCurveTo(0.48, 1.27, 0.18, 1.3); s.lineTo(-1.12, 1.3);
+  s.quadraticCurveTo(-1.55, 1.25, -1.86, 0.98); s.lineTo(0.88, 0.91);
+  return s;
+}
+function extrude(which, depth, d) {
+  const hi = d === 'hi';
+  const g = new THREE.ExtrudeGeometry(which === 'car' ? carShape() : glassShape(), { depth, curveSegments: hi ? 24 : 3, bevelEnabled: hi, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 5 });
+  g.translate(0, 0, -depth / 2);
+  return g;
+}
+
+// ---------- kinds of object; parts per detail: 'hi' = CAD export, 'mid' = near, 'lo' = far block ----------
+const KINDS = {
+  carBare: { dyn: true, tint: true, parts: (d) => d === 'lo' ? [P(box(4.5, 1.05, 1.8), COL.white, 0, 0.82, 0, 0, 0, 0, true)]
+    : [P(extrude('car', 1.8, d), COL.white, 0, 0, 0, 0, 0, 0, true), P(box(4.3, 0.1, 1.6), COL.ink2, 0, 0.26, 0)] },
+  car: { dyn: true, tint: true, parts: (d) => {
+    if (d === 'lo') return [P(box(4.5, 1.05, 1.8), COL.white, 0, 0.82, 0, 0, 0, 0, true), P(box(1.9, 0.4, 1.84), COL.glass, -0.5, 1.15, 0)];
+    const parts = [P(extrude('car', 1.8, d), COL.white, 0, 0, 0, 0, 0, 0, true), P(extrude('glass', 1.86, d), COL.glass)];
+    for (const x of [-1.42, 1.42]) for (const z of [-0.82, 0.82]) {
+      parts.push(P(cyl(0.34, 0.24, N(d)), COL.ink, x, 0.34, z, Math.PI / 2));
+      if (d === 'hi') parts.push(P(cyl(0.2, 0.26, N(d)), COL.steel, x, 0.34, z, Math.PI / 2));
+    }
+    if (d === 'hi') for (const z of [-0.6, 0.6]) parts.push(P(box(0.06, 0.12, 0.34), COL.white, 2.29, 0.62, z));
+    return parts;
+  } },
+  robotBase: { parts: (d) => [P(box(1.1, 0.6, 1.1, B(d)), COL.ink2, 0, 0.3, 0), P(cyl(0.48, 0.3, N(d)), COL.ink, 0, 0.75, 0)], lo: () => [P(box(1.1, 0.9, 1.1), COL.ink2, 0, 0.45, 0)] },
+  robotArm: { dyn: true, parts: (d) => {
+    if (d === 'lo') return [P(box(0.6, 1.4, 0.6), COL.white, 0.2, 1.6, 0), P(box(1.8, 0.35, 0.35), COL.white, 1.1, 2.0, 0)];
+    const n = N(d);
+    const parts = [
+      P(cyl(0.44, 0.5, n), COL.white, 0, 1.15, 0), P(sph(0.32, n), COL.ink2, 0.1, 1.55, 0),
+      P(box(0.36, 1.45, 0.36, B(d)), COL.white, 0.3, 2.1, 0, 0, 0, -0.32), P(sph(0.26, n), COL.ink2, 0.55, 2.78, 0),
+      P(box(1.55, 0.3, 0.3, B(d)), COL.white, 1.3, 2.78, 0, 0, 0, -0.18), P(cyl(0.15, 0.32, n), COL.ink2, 2.05, 2.55, 0),
+      P(box(0.22, 0.55, 0.2, B(d)), COL.ink, 2.08, 2.2, 0), P(cyl(0.05, 0.35, n), COL.steel, 2.08, 1.8, 0),
+    ];
+    if (d === 'hi') parts.push(P(cyl(0.05, 1.2, n), COL.ink, -0.1, 1.9, 0.2, 0, 0, 0.2), P(box(0.12, 0.5, 0.2), COL.ink2, 1.6, 2.95, 0));
+    return parts;
+  } },
+  fence: { parts: (d) => {
+    const parts = [P(box(10, 1.6, 0.04, B(d)), COL.line, 0, 1.0, 0), P(box(10, 0.08, 0.1), COL.brk, 0, 1.86, 0), P(box(10, 0.08, 0.1), COL.brk, 0, 0.18, 0)];
+    for (let x = -5; x <= 5; x += d === 'hi' ? 1.25 : 5) parts.push(P(box(0.08, 1.9, 0.08), COL.ink2, x, 0.95, 0));
+    return parts;
+  }, lo: () => [P(box(10, 1.9, 0.1), COL.body2, 0, 0.95, 0)] },
+  lamp: { tint: true, parts: (d) => [P(box(0.1, 2.8, 0.1), COL.white, 0, 1.4, 0), P(d === 'hi' ? sph(0.2, 24) : new THREE.IcosahedronGeometry(0.22, 0), COL.white, 0, 3.0, 0, 0, 0, 0, true)] },
+  skid: { parts: (d) => {
+    const parts = [P(box(4, 0.12, 0.12), COL.ink3, 0, 0.45, 0.55), P(box(4, 0.12, 0.12), COL.ink3, 0, 0.45, -0.55)];
+    const n = d === 'hi' ? 6 : 2;
+    for (let i = 0; i < n; i++) parts.push(P(cyl(0.06, 1.2, N(d)), COL.steel, -1.6 + (i * 3.2) / (n - 1), 0.5, 0, Math.PI / 2));
+    if (d === 'hi') for (const x of [-1.6, 1.6]) for (const z of [-0.55, 0.55]) parts.push(P(cyl(0.05, 0.4, 16), COL.ink2, x, 0.2, z));
+    return parts;
+  }, lo: () => [P(box(4, 0.5, 1.2), COL.ink3, 0, 0.25, 0)] },
+  slat: { parts: (d) => [P(box(4, 0.45, 3.0, B(d)), COL.ink3, 0, 0.22, 0), P(box(4, 0.06, 2.6, B(d)), COL.belt, 0, 0.48, 0), P(box(4, 0.12, 0.1), COL.brk, 0, 0.5, 1.5), P(box(4, 0.12, 0.1), COL.brk, 0, 0.5, -1.5)],
+    lo: () => [P(box(4, 0.5, 3.0), COL.ink3, 0, 0.25, 0)] },
+  booth: { parts: (d) => [
+    P(box(11.6, 4.4, 6.4, B(d)), COL.white, 0, 2.2, 0), P(box(11.6, 0.5, 6.5), COL.lockWash, 0, 2.7, 0), P(box(11.6, 0.15, 6.5), COL.ink3, 0, 4.45, 0),
+    P(cyl(0.45, 11.6, N(d)), COL.steel, 0, 4.95, 1.6, 0, 0, Math.PI / 2), P(cyl(0.45, 11.6, N(d)), COL.steel, 0, 4.95, -1.6, 0, 0, Math.PI / 2),
+    P(box(1.2, 1.0, 1.2, B(d)), COL.body2, 3, 5.0, 0),
+  ], lo: () => [P(box(11.6, 4.6, 6.4), COL.white, 0, 2.3, 0)] },
+  station: { parts: (d) => [
+    P(cyl(0.08, 3.4, N(d)), COL.ink2, 0, 1.7, 0), P(box(1.8, 0.1, 0.1), COL.ink2, 0.85, 3.35, 0), P(cyl(0.02, 1.2, 6), COL.ink, 1.6, 2.75, 0),
+    P(box(0.18, 0.4, 0.18, B(d)), COL.brk, 1.6, 2.05, 0), P(box(0.9, 0.9, 0.6, B(d)), COL.body2, 0, 0.45, 0.6),
+  ], lo: () => [P(box(0.3, 3.4, 0.3), COL.ink2, 0, 1.7, 0), P(box(0.9, 0.9, 0.6), COL.body2, 0, 0.45, 0.6)] },
+  flowRack: { parts: (d) => {
+    const parts = [P(box(0.08, 2.2, 1.0), COL.ink2, -1.2, 1.1, 0), P(box(0.08, 2.2, 1.0), COL.ink2, 1.2, 1.1, 0)];
+    const n = d === 'hi' ? 4 : 2, w = d === 'hi' ? 0.5 : 1.1;
+    for (const y of [0.5, 1.15, 1.8]) {
+      parts.push(P(box(2.4, 0.05, 1.0), COL.ink3, 0, y, 0, 0.12));
+      for (let i = 0; i < n; i++) parts.push(P(box(w, 0.3, 0.6, B(d)), i % 2 ? COL.lockWash : COL.brkWash, -0.85 + i * (1.7 / (n - 1)), y + 0.2, 0));
+    }
+    return parts;
+  }, lo: () => [P(box(2.4, 2.2, 1.0), COL.body2, 0, 1.1, 0)] },
+  rack: { parts: (d) => {
+    const parts = [P(box(0.12, 5, 2.8), COL.ink2, -0.6, 2.5, 0), P(box(0.12, 5, 2.8), COL.ink2, 0.6, 2.5, 0)];
+    for (const y of [0.15, 1.75, 3.35]) parts.push(P(box(1.3, 0.1, 2.8), COL.brk, 0, y, 0), P(box(1.0, 1.0, 1.1, B(d)), COL.lockWash, 0, y + 0.6, -0.65), P(box(1.0, 0.8, 1.1, B(d)), COL.body2, 0, y + 0.5, 0.65));
+    return parts;
+  }, lo: () => [P(box(1.3, 5, 2.8), COL.body2, 0, 2.5, 0)] },
+  pillar: { parts: (d) => [P(box(0.6, 10, 0.6, B(d)), COL.body2, 0, 5, 0), P(box(1.0, 0.3, 1.0), COL.ink3, 0, 0.15, 0), P(box(0.62, 1.2, 0.62), COL.brk, 0, 0.6, 0)] },
+  crane: { one: true, parts: (d, it) => [
+    P(box(1.0, 1.1, it.span, B(d)), COL.ink3, 0, 9.4, 0), P(box(2.2, 0.8, 1.6, B(d)), COL.ink2, 0, 8.6, it.hook),
+    P(cyl(0.03, 3.0, 6), COL.ink, 0, 6.8, it.hook), P(box(0.5, 0.4, 0.3), COL.brk, 0, 5.2, it.hook),
+    P(box(2.4, 0.8, 1.0), COL.ink2, 0, 9.4, it.span / 2 - 0.5), P(box(2.4, 0.8, 1.0), COL.ink2, 0, 9.4, -it.span / 2 + 0.5),
+  ] },
+  forklift: { dyn: true, parts: (d) => {
+    if (d === 'lo') return [P(box(2.6, 2.1, 1.15), COL.lock, 0.2, 1.05, 0)];
+    const parts = [P(box(2.0, 0.6, 1.1, B(d)), COL.lock, 0, 0.55, 0), P(box(0.55, 0.85, 1.1, B(d)), COL.ink2, -0.85, 0.85, 0), P(box(0.6, 0.5, 0.6), COL.ink, -0.2, 1.05, 0), P(box(1.3, 0.06, 1.1), COL.ink, -0.1, 2.15, 0)];
+    for (const x of [-0.7, 0.5]) for (const z of [-0.5, 0.5]) parts.push(P(cyl(0.035, 1.3, N(d)), COL.ink, x, 1.5, z));
+    for (const z of [-0.35, 0.35]) parts.push(P(box(0.08, 2.4, 0.08), COL.steel, 1.05, 1.25, z), P(box(1.0, 0.05, 0.12), COL.steel, 1.6, 0.18, z));
+    for (const x of [-0.65, 0.65]) for (const z of [-0.52, 0.52]) parts.push(P(cyl(0.27, 0.22, N(d)), COL.ink, x, 0.27, z, Math.PI / 2));
+    parts.push(P(box(1.0, 0.7, 1.0, B(d)), COL.brkWash, 1.6, 0.6, 0));
+    return parts;
+  } },
+  agv: { dyn: true, parts: (d) => d === 'lo' ? [P(box(1.6, 0.9, 1.0), COL.lock, 0, 0.45, 0)] : [
+    P(box(1.6, 0.3, 1.0, B(d)), COL.lock, 0, 0.2, 0), P(box(1.5, 0.06, 0.9), COL.ink3, 0, 0.38, 0),
+    P(box(0.6, 0.35, 0.8, B(d)), COL.lockWash, -0.4, 0.6, 0), P(box(0.6, 0.35, 0.8, B(d)), COL.brkWash, 0.35, 0.6, 0),
+    P(cyl(0.04, 0.4, 8), COL.ink2, 0.75, 0.55, 0.42), P(cyl(0.04, 0.4, 8), COL.ink2, 0.75, 0.55, -0.42),
+  ] },
+  worker: { dyn: true, parts: (d) => {
+    if (d === 'lo') return [P(box(0.5, 1.75, 0.4), COL.lock, 0, 0.88, 0)];
+    const hi = d === 'hi';
+    return [
+      P(new THREE.CapsuleGeometry(0.24, 0.8, hi ? 8 : 2, hi ? 24 : 7), COL.lock, 0, 0.7, 0),
+      P(box(0.5, 0.5, 0.36), COL.brk, 0, 0.95, 0),
+      P(sph(0.17, hi ? 40 : 8), COL.ink2, 0, 1.52, 0),
+      P(new THREE.SphereGeometry(0.2, hi ? 40 : 8, hi ? 10 : 3, 0, Math.PI * 2, 0, Math.PI / 2), COL.white, 0, 1.58, 0),
+    ];
+  } },
+};
+const LOD_DYN = { worker: 45, car: 70, carBare: 70, robotArm: 60, forklift: 70, agv: 55 };
+
+// ---------- the plant model (plain data) ----------
+const LINE_GAP = 14, X0 = -66, X1 = 66;
+const LINE_TYPES = ['body', 'paint', 'final', 'final'];
+const LINE_NAME = { body: 'Body shop', paint: 'Paint shop', final: 'Final assembly' };
+const TASKS = ['Doors on', 'Wiring loom', 'Dashboard', 'Seats', 'Glass', 'Wheels', 'Battery pack', 'Fluids', 'Inspection'];
+const ROLES = ['Assembler', 'Assembler', 'Assembler', 'Team leader', 'Quality check', 'Maintenance'];
+const LOADS = ['Pallet of doors', 'Seat sets', 'Wheel sets', 'Glass rack', 'Empty'];
+const PAINT_STAGES = ['Pre-treatment', 'Pre-treatment', 'E-coat', 'E-coat', 'Sealer', 'Primer', 'Base coat', 'Base coat', 'Clear coat', 'Curing oven'];
 
 function buildModel(lines) {
   const r = rng(2027 + lines);
   const zs = [];
   for (let l = 0; l < lines; l++) zs.push(-((lines - 1) * LINE_GAP) / 2 + l * LINE_GAP);
-  const hallZ = lines * LINE_GAP + 8, hallX = 168;
-  const m = { lines, zs, hallX, hallZ, machines: [], conveyors: [], products: [], workers: [], pillars: [], racks: [] };
+  const hallZ = lines * LINE_GAP + 10, hallX = 172;
+  const items = Object.fromEntries(Object.keys(KINDS).map((k) => [k, []]));
+  const m = { lines, zs, hallX, hallZ, items, owners: [], counts: { cells: 0, robots: 0, cars: 0, workers: 0, forklifts: 0, agvs: 0, booths: 0, stations: 0 } };
+  const add = (kind, it) => { it.kind = kind; it.id = items[kind].length; items[kind].push(it); return it; };
+  const owner = (o) => { o.oid = m.owners.length; m.owners.push(o); return o; };
+  const statusPick = () => { const u = r(); return u < 0.8 ? 'run' : u < 0.93 ? 'idle' : 'fault'; };
+  let carNo = 1000;
+
   zs.forEach((z, l) => {
-    for (let i = 0; i < 30; i++) {
-      const type = TYPES[(l + Math.floor(i / 10)) % 3];
-      const u = r();
-      const status = u < 0.78 ? 'run' : u < 0.92 ? 'idle' : 'fault';
-      m.machines.push({ id: m.machines.length, type, line: l, x: X0 + 2 + i * 4.4, z: z - 3.2, ry: type === 'robot' ? r() * Math.PI * 2 : 0,
-        status, temp: 38 + r() * 30, rate: 40 + Math.floor(r() * 80), made: Math.floor(r() * 900), name: `${TYPE_NAME[type]} M-${String(m.machines.length + 1).padStart(3, '0')}` });
-    }
-    for (let x = X0 + SEG / 2, s = 0; x < X1; x += SEG, s++) m.conveyors.push({ id: m.conveyors.length, line: l, seg: s + 1, x, z });
-    for (let i = 0; i < 40; i++) m.products.push({ id: m.products.length, line: l, z, u0: (i + r() * 0.5) / 40, speed: 0.9 + r() * 0.2, x: 0 });
-    for (let i = 0; i < 50; i++) {
-      const id = m.workers.length;
-      const name = `W-${String(id + 1).padStart(4, '0')}`;
-      const role = ROLES[Math.floor(r() * ROLES.length)];
-      if (i < 15) {
-        const mi = l * 30 + i * 2;
-        const mc = m.machines[mi];
-        m.workers.push({ id, name, role, line: l, walk: false, x: mc.x, z: z - 5.3, h: 0, machine: mi });
-      } else {
-        const len = 12 + r() * 48, x0 = X0 + r() * (X1 - X0 - len);
-        m.workers.push({ id, name, role, line: l, walk: true, x0, x1: x0 + len, zw: z + 2.4 + r() * 3.2, speed: 0.9 + r() * 0.6, phase: r() * 2, x: x0, z: z + 3, h: 0 });
+    const type = LINE_TYPES[l % LINE_TYPES.length], L = l + 1;
+    const where = `${LINE_NAME[type]} · Line ${L}`;
+    const conv = owner({ title: `Line ${L} conveyor`, where, status: 'run', r: 2.2, rows: () => [['Type', type === 'final' ? 'Slat conveyor' : 'Skid conveyor'], ['Speed', type === 'final' ? '0.1 m/s (shown faster)' : '0.25 m/s (shown faster)']] });
+    for (let x = X0 + 2; x < X1; x += 4) add(type === 'final' ? 'slat' : 'skid', { x, z, ry: 0, info: conv });
+
+    if (type === 'body') {
+      for (let c = 0; c < 11; c++) {
+        const cx = X0 + 6 + c * 11.6;
+        const cell = owner({ title: `Welding cell ${L}-${pad(c + 1, 2)}`, where, status: statusPick(), r: 5, center: { x: cx, z }, welds: Math.floor(r() * 4000),
+          rows: (t, o) => [['Robots', '4'], ['Spot welds this shift', fmt(o.welds + (o.status === 'run' ? t * 9 : 0))], ['Cycle time', `${48 + (c % 5) * 3} s`]] });
+        m.counts.cells++;
+        for (const side of [-1, 1]) {
+          add('fence', { x: cx, z: z + side * 4.4, ry: 0, info: cell });
+          for (const dx of [-2.4, 2.4]) {
+            const rz = z + side * 2.7, ry0 = side > 0 ? Math.PI / 2 : -Math.PI / 2;
+            const rob = owner({ title: `Welding robot R-${pad(++m.counts.robots, 3)}`, where: `${where} · Cell ${c + 1}`, get status() { return cell.status; }, r: 1.4, temp: 40 + r() * 15,
+              rows: (t, o) => [['Joint 1 angle', `${Math.round(((o.arm.ry - o.arm.ry0) * 180) / Math.PI)}°`], ['Motor temperature', `${(o.temp + (cell.status === 'run' ? 3 * Math.sin(t / 5 + o.oid) : -10)).toFixed(1)} °C`], ['Welds this shift', fmt(cell.welds / 4 + (cell.status === 'run' ? t * 2.2 : 0))]] });
+            add('robotBase', { x: cx + dx, z: rz, ry: 0, info: rob });
+            rob.arm = add('robotArm', { x: cx + dx, z: rz, ry: ry0, ry0, amp: 0.55, f: 0.6 + r() * 0.5, ph: r() * 6, info: rob });
+          }
+        }
+        cell.lamp = add('lamp', { x: cx - 5.2, z: z + 4.4, ry: 0, info: cell });
       }
     }
+    if (type === 'paint') {
+      for (let s = 0; s < 11; s++) {
+        const bx = X0 + 6 + s * 12;
+        const booth = owner({ title: `Paint booth ${L}-${pad(s + 1, 2)}`, where, status: statusPick(), r: 6.5, center: { x: bx, z },
+          rows: () => [['Stage', PAINT_STAGES[s % PAINT_STAGES.length]], ['Air temperature', `${s % 10 === 9 ? 160 : 22 + (s % 3)} °C`], ['Humidity', `${55 + (s % 4) * 3}%`]] });
+        m.counts.booths++;
+        add('booth', { x: bx, z, ry: 0, info: booth });
+        booth.lamp = add('lamp', { x: bx - 5.6, z: z + 3.6, ry: 0, info: booth });
+      }
+    }
+    if (type === 'final') {
+      for (let s = 0; s < 14; s++) {
+        const sx = X0 + 5 + s * 9.2;
+        const st = owner({ title: `Station ${L}-${pad(s + 1, 2)}`, where, status: statusPick(), r: 2.4, center: { x: sx, z }, done: Math.floor(r() * 300), task: TASKS[s % TASKS.length],
+          rows: (t, o) => [['Task', o.task], ['Takt time', '58 s'], ['Cars done this shift', fmt(o.done + (o.status === 'run' ? t / 6 : 0))]] });
+        m.counts.stations++;
+        for (const side of [-1, 1]) {
+          add('station', { x: sx, z: z + side * 2.4, ry: side > 0 ? Math.PI : 0, info: st });
+          const stock = 40 + Math.floor(r() * 60);
+          add('flowRack', { x: sx + 2.6, z: z + side * 4.2, ry: 0, info: owner({ title: `Parts rack ${L}-${pad(s + 1, 2)}${side > 0 ? 'B' : 'A'}`, where, status: 'run', r: 1.6, rows: () => [['Parts for', st.task], ['Stock', `${stock}%`]] }) });
+          if (r() < 0.85) {
+            const w = owner({ title: `Worker W-${pad(++m.counts.workers, 4)}`, where, role: ROLES[Math.floor(r() * ROLES.length)], word: 'On task', r: 0.7,
+              rows: (t, o) => [['Role', o.role], ['Station', st.title], ['Task', st.task], ['Shift', 'A, 06:00 to 14:00']] });
+            add('worker', { x: sx + 0.8 + r(), z: z + side * 1.95, ry: side > 0 ? -Math.PI / 2 : Math.PI / 2, sway: r() * 6, info: w });
+          }
+        }
+        st.lamp = add('lamp', { x: sx - 0.6, z: z - 3.0, ry: 0, info: st });
+      }
+      for (let k = 0; k < 3; k++) {
+        const a = owner({ title: `Robot cart T-${pad(++m.counts.agvs, 2)}`, where, word: 'Delivering', r: 1.2, batt: 55 + Math.floor(r() * 40),
+          rows: (t, o) => [['Carrying', ['Wheel sets', 'Seat sets', 'Door kits'][k]], ['Battery', `${o.batt}%`]] });
+        add('agv', { x: 0, z: z - 5.2, ry: 0, x0: X0 + 4, x1: X1 - 4, speed: 1.4, ph: k * 0.66, info: a });
+      }
+    }
+    // car bodies moving down every line
+    const nCars = type === 'final' ? 22 : 20;
+    for (let i = 0; i < nCars; i++) {
+      const paint = PAINTS[Math.floor(r() * PAINTS.length)];
+      const car = owner({ title: `Car body B-${++carNo}`, where, word: 'Moving', r: 2.7, paint,
+        rows: (t, o) => [['Stage', type === 'body' ? 'Welding' : type === 'paint' ? 'Painting' : 'Fitting parts'], ['Colour', type === 'body' ? 'Bare steel' : o.paint.name], ['Through this line', `${Math.round(((o.item.x - X0) / (X1 - X0)) * 100)}%`]] });
+      m.counts.cars++;
+      car.item = add(type === 'final' ? 'car' : 'carBare', { x: 0, z, y: type === 'final' ? 0.5 : 0.3, ry: 0, u0: i / nCars, speed: type === 'final' ? 0.7 : 1.0, tint: type === 'body' ? COL.steel : paint.hex, info: car });
+    }
+    // forklifts in the aisle after the line
+    if (l < lines - 1) for (let k = 0; k < 2; k++) {
+      const f = owner({ title: `Forklift F-${pad(++m.counts.forklifts, 2)}`, where: `Aisle after line ${L}`, word: 'Driving', r: 1.8, load: LOADS[Math.floor(r() * LOADS.length)], batt: 30 + Math.floor(r() * 70),
+        rows: (t, o) => [['Load', o.load], ['Battery', `${o.batt}%`], ['Speed limit', '2.5 m/s']] });
+      add('forklift', { x: 0, z: z + LINE_GAP / 2 + (k ? 0.9 : -0.9), ry: 0, x0: X0 + 4 + r() * 20, x1: X1 - 4 - r() * 20, speed: 2.5, ph: r() * 2, info: f });
+    }
   });
-  for (let x = -75; x <= 75; x += 30) for (let k = 0; k <= Math.floor(lines / 2); k++) {
-    const z = zs[0] - 6 + k * 2 * LINE_GAP;
-    if (z <= hallZ / 2) m.pillars.push({ x, z });
+  // the building: pillars along the walls, overhead cranes across the hall, storage racks at both ends
+  const hz = hallZ / 2;
+  for (let x = -84; x <= 84; x += 12) for (const zz of [-hz, hz]) add('pillar', { x, z: zz, ry: 0 });
+  for (let x = -60, k = 1; x <= 60; x += 40, k++) {
+    const cr = owner({ title: `Overhead crane C-${pad(k, 2)}`, where: 'Spans the hall', status: 'idle', r: 3, center: { x, z: 0 }, rows: () => [['Capacity', '10 t'], ['Hook', 'Parked']] });
+    add('crane', { x, z: 0, ry: 0, span: hallZ, hook: -hz / 2 + r() * hz, info: cr });
   }
-  for (const side of [-1, 1]) for (let z = -hallZ / 2 + 3; z < hallZ / 2 - 2; z += 3.2) m.racks.push({ x: side * 79, z, side, fill: r() });
+  for (const side of [-1, 1]) for (let zz = -hz + 3, k = 1; zz < hz - 2; zz += 3.2, k++) {
+    const fill = 50 + Math.floor(r() * 50);
+    add('rack', { x: side * 80, z: zz, ry: 0, info: owner({ title: `Storage rack ${side < 0 ? 'W' : 'E'}-${pad(k, 2)}`, where: 'Parts store', status: 'run', r: 1.8, rows: () => [['Fill', `${fill}%`]] }) });
+  }
   return m;
 }
 
 function simulate(m, t) {
-  for (const w of m.workers) {
-    if (!w.walk) continue;
-    const len = w.x1 - w.x0;
-    let s = (w.phase + (t * w.speed) / len) % 2;
-    const fwd = s < 1;
-    if (!fwd) s = 2 - s;
-    w.x = w.x0 + s * len; w.z = w.zw; w.h = fwd ? Math.PI / 2 : -Math.PI / 2;
+  const I = m.items;
+  for (const it of I.robotArm) it.ry = it.ry0 + it.amp * Math.sin(t * it.f + it.ph);
+  for (const k of ['car', 'carBare']) for (const it of I[k]) { const u = (it.u0 + (t * it.speed) / (X1 - X0)) % 1; it.x = X0 + 2 + u * (X1 - X0 - 4); }
+  for (const k of ['forklift', 'agv']) for (const it of I[k]) {
+    const len = it.x1 - it.x0; let s = (it.ph + (t * it.speed) / len) % 2; const fwd = s < 1; if (!fwd) s = 2 - s;
+    it.x = it.x0 + s * len; it.ry = fwd ? 0 : Math.PI;
   }
-  for (const p of m.products) { const u = (p.u0 + (t * p.speed) / (X1 - X0)) % 1; p.x = X0 + 0.4 + u * (X1 - X0 - 0.8); }
+  for (const it of I.worker) { if (it.ry0 === undefined) it.ry0 = it.ry; it.ry = it.ry0 + 0.4 * Math.sin(t * 0.8 + it.sway); }
 }
 
-// ---------- part shapes. detail: 'hi' (CAD export), 'mid' (near), 'lo' (far block) ----------
-function seg(detail) { return detail === 'hi' ? 48 : 10; }
-const box = (w, h, d, s = 1) => new THREE.BoxGeometry(w, h, d, s, s, s);
-const cyl = (r, h, n) => new THREE.CylinderGeometry(r, r, h, n, 1);
-const P = (g, color, x = 0, y = 0, z = 0, rx = 0, rz = 0) => ({ g, color, x, y, z, rx, rz });
-
-function machineParts(type, detail) {
-  const n = seg(detail), bs = detail === 'hi' ? 6 : 1;
-  if (detail === 'lo') {
-    if (type === 'robot') return [P(box(1.8, 0.5, 1.8), COL.ink2, 0, 0.25, 0), P(box(0.7, 2.2, 0.7), COL.body, 0, 1.6, 0)];
-    if (type === 'cnc') return [P(box(3.2, 2.1, 2.4), COL.body, 0, 1.05, 0), P(box(0.7, 0.9, 0.7), COL.body2, -0.7, 2.55, 0)];
-    return [P(box(3.2, 2.6, 2.4), COL.body, 0, 1.3, 0), P(box(2.8, 0.5, 2.0), COL.ink2, 0, 2.85, 0)];
-  }
-  if (type === 'press') return [
-    P(box(3.2, 0.4, 2.4, bs), COL.ink2, 0, 0.2, 0),
-    P(box(2.6, 2.2, 1.8, bs), COL.body, 0, 1.5, 0),
-    P(box(2.8, 0.5, 2.0, bs), COL.ink2, 0, 2.85, 0),
-    P(cyl(0.45, 1.2, n), COL.body2, 1.6, 1.6, 0, 0, Math.PI / 2),
-    P(box(0.7, 0.9, 0.12, bs), COL.ink, -0.6, 1.4, 0.96),
-  ];
-  if (type === 'cnc') return [
-    P(box(3.2, 0.3, 2.4, bs), COL.ink2, 0, 0.15, 0),
-    P(box(3.0, 1.8, 2.1, bs), COL.body, 0, 1.2, 0),
-    P(box(1.6, 0.9, 0.08, bs), COL.lockWash, 0.3, 1.35, 1.06),
-    P(cyl(0.35, 1.3, n), COL.body2, -0.7, 2.75, 0),
-    P(box(0.6, 0.8, 0.12, bs), COL.ink, -1.15, 1.3, 1.06),
-  ];
-  return [ // robot
-    P(cyl(0.9, 0.5, n), COL.ink2, 0, 0.25, 0),
-    P(cyl(0.35, 1.8, n), COL.body, 0, 1.4, 0),
-    P(new THREE.SphereGeometry(0.42, n, Math.max(6, n / 2)), COL.body2, 0, 2.35, 0),
-    P(box(2.2, 0.32, 0.32, bs), COL.body, 1.05, 2.35, 0),
-    P(box(0.3, 0.6, 0.5, bs), COL.ink, 2.2, 2.1, 0),
-  ];
-}
-const LAMP_Y = { press: 3.35, cnc: 2.55, robot: 2.95 };
-const LAMP_X = { press: 0, cnc: 1.1, robot: 0 };
-
-function conveyorParts(detail) {
-  if (detail === 'lo') return [P(box(SEG, 0.95, 1.2), COL.ink3, 0, 0.47, 0)];
-  const n = seg(detail), bs = detail === 'hi' ? 4 : 1;
-  const parts = [P(box(SEG, 0.12, 1.0, bs), COL.belt, 0, 0.8, 0), P(box(SEG, 0.2, 0.08, bs), COL.ink3, 0, 0.86, 0.55), P(box(SEG, 0.2, 0.08, bs), COL.ink3, 0, 0.86, -0.55)];
-  for (const sx of [-0.8, 0.8]) for (const sz of [-0.5, 0.5]) parts.push(P(cyl(0.05, 0.75, n), COL.ink2, sx, 0.37, sz));
-  return parts;
-}
-function productGeo(detail) { return detail === 'hi' ? box(0.6, 0.4, 0.5, 6) : box(0.6, 0.4, 0.5); }
-const PRODUCT_Y = 1.06;
-
-function workerParts(detail) {
-  if (detail === 'lo') return [P(box(0.5, 1.75, 0.4), COL.lock, 0, 0.88, 0)];
-  const hi = detail === 'hi';
-  const caps = hi ? new THREE.CapsuleGeometry(0.24, 0.8, 8, 24) : new THREE.CapsuleGeometry(0.24, 0.8, 2, 7);
-  const head = hi ? new THREE.SphereGeometry(0.17, 48, 24) : new THREE.SphereGeometry(0.17, 8, 6);
-  const helm = hi ? new THREE.SphereGeometry(0.2, 48, 12, 0, Math.PI * 2, 0, Math.PI / 2) : new THREE.SphereGeometry(0.2, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2);
-  return [P(caps, COL.lock, 0, 0.7, 0), P(head, COL.ink2, 0, 1.52, 0), P(helm, COL.white, 0, 1.58, 0)];
-}
-
-function pillarParts(detail) { return [P(cyl(0.3, 6, seg(detail)), COL.body2, 0, 3, 0), P(box(1.0, 0.3, 1.0), COL.ink3, 0, 0.15, 0)]; }
-function rackParts(rk) {
-  const parts = [P(box(0.12, 4.2, 2.8), COL.ink2, -0.55, 2.1, 0), P(box(0.12, 4.2, 2.8), COL.ink2, 0.55, 2.1, 0)];
-  for (const y of [0.6, 1.9, 3.2]) parts.push(P(box(1.2, 0.08, 2.8), COL.ink3, 0, y, 0));
-  const nBoxes = 1 + Math.floor(rk.fill * 4);
-  for (let i = 0; i < nBoxes; i++) parts.push(P(box(0.9, 0.7, 0.8), COL.lockWash, 0, 0.6 + 0.39 + (i % 3) * 1.3, -0.9 + (i % 2) * 1.6));
-  return parts;
-}
-
-// part -> geometry with its local transform baked in (and a vertex colour attribute for merging)
+// ---------- geometry helpers ----------
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _c = new THREE.Color();
-function placed(part, withColor) {
-  const g = part.g.clone();
-  _e.set(part.rx, 0, part.rz); _q.setFromEuler(_e); _v.set(part.x, part.y, part.z);
+function placed(part) {
+  let g = part.g.clone();
+  _e.set(part.rx, part.ry, part.rz); _q.setFromEuler(_e); _v.set(part.x, part.y, part.z);
   g.applyMatrix4(_m.compose(_v, _q, _s));
-  g.deleteAttribute('uv');
-  if (withColor) {
-    _c.setHex(part.color);
-    const n = g.attributes.position.count, a = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { a[i * 3] = _c.r; a[i * 3 + 1] = _c.g; a[i * 3 + 2] = _c.b; }
-    g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-  }
+  for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+  if (g.index) { const ng = g.toNonIndexed(); g.dispose(); g = ng; }
+  _c.setHex(part.color);
+  const n = g.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { a[i * 3] = _c.r; a[i * 3 + 1] = _c.g; a[i * 3 + 2] = _c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  g.clearGroups();
   return g;
 }
-function bake(parts, transform) {
-  const gs = parts.map((p) => { const g = placed(p, true); if (transform) g.applyMatrix4(transform); return g; });
+function bake(parts) {
+  const gs = parts.map(placed);
   const out = mergeGeometries(gs, false);
   gs.forEach((g) => g.dispose());
+  parts.forEach((p) => p.g.dispose());
   return out;
 }
 
@@ -198,23 +332,22 @@ controls.enableDamping = true; controls.dampingFactor = 0.08;
 controls.maxPolarAngle = 1.42; controls.minDistance = 6; controls.maxDistance = 320;
 controls.screenSpacePanning = false;
 
-// ---------- app state ----------
 const S = {
   mode: 'opt', lines: 8, feed: !reduced, model: null, scenes: {}, simT: 0, statusClock: 0,
-  sel: null, dirty: true, idleFor: 0, raf: 0, last: 0, onScreen: true, bench: null,
-  stat: { frames: 0, cpu: 0, t0: performance.now(), calls: 0, tris: 0 }, lastPick: null,
+  sel: null, dirty: true, idleFor: 0, raf: 0, last: 0, onScreen: true, bench: null, inTick: false,
+  stat: { frames: 0, cpu: 0, t0: performance.now(), calls: 0, tris: 0 },
 };
 
 function frameCamera() {
   const m = S.model, span = Math.max(m.hallX * 0.62, m.hallZ * 1.05);
-  camera.position.set(span * 0.42, span * 0.55, span * 0.78);
+  camera.position.set(span * 0.42, span * 0.52, span * 0.78);
   controls.target.set(0, 0, 0);
   controls.update();
 }
 
-function commonScene(m) {
+function commonScene() {
   const sc = new THREE.Scene();
-  sc.fog = new THREE.Fog(COL.bg, 220, 520);
+  sc.fog = new THREE.Fog(COL.bg, 240, 560);
   sc.add(new THREE.HemisphereLight(0xffffff, 0xc4c9d6, 2.0));
   const sun = new THREE.DirectionalLight(0xffffff, 1.7);
   sun.position.set(-40, 90, 50);
@@ -222,195 +355,161 @@ function commonScene(m) {
   sc.userData.sun = sun;
   return sc;
 }
+function floorParts(m) {
+  const hz = m.hallZ / 2;
+  const parts = [P(box(m.hallX, 0.02, m.hallZ), COL.floor, 0, -0.01, 0)];
+  for (const z of m.zs) for (const dz of [-LINE_GAP / 2 + 1.1, LINE_GAP / 2 - 1.1]) parts.push(P(box(X1 - X0 + 8, 0.02, 0.14), COL.brk, 0, 0.005, z + dz)); // safety walkway edges
+  for (const x of [-74, 74]) parts.push(P(box(0.14, 0.02, m.hallZ - 4), COL.ink3, x, 0.005, 0));
+  parts.push(P(box(m.hallX, 3.2, 0.3), COL.body, 0, 1.6, -hz - 0.2), P(box(0.3, 3.2, m.hallZ), COL.body, -m.hallX / 2, 1.6, 0), P(box(0.3, 3.2, m.hallZ), COL.body, m.hallX / 2, 1.6, 0));
+  for (const zz of [-hz + 0.5, hz - 0.5]) parts.push(P(box(m.hallX - 4, 0.6, 0.4), COL.ink3, 0, 9.0, zz)); // crane rails
+  return parts;
+}
+function tintOf(it) { return it.kind === 'lamp' ? STATUS[it.info.status].col : (it.tint ?? 0xffffff); }
 
 // ---------- NAIVE: one mesh and one material per part ----------
 function buildNaive(m) {
-  const sc = commonScene(m), sun = sc.userData.sun;
+  const sc = commonScene(), sun = sc.userData.sun;
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   const sh = sun.shadow.camera; sh.left = -m.hallX / 1.6; sh.right = m.hallX / 1.6; sh.top = m.hallZ; sh.bottom = -m.hallZ; sh.near = 1; sh.far = 300;
-  const meshes = [];
-  const mat = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.1 });
-  const addParts = (parent, parts, ref) => {
-    for (const p of parts) {
-      const mesh = new THREE.Mesh(p.g, mat(p.color));
-      mesh.position.set(p.x, p.y, p.z); mesh.rotation.set(p.rx, 0, p.rz);
-      mesh.castShadow = true; mesh.receiveShadow = true;
-      if (ref) mesh.userData.ref = ref;
-      parent.add(mesh); meshes.push(mesh);
+  let objects = 0;
+  const mat = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, metalness: 0.1 });
+  for (const p of floorParts(m)) { const f = new THREE.Mesh(p.g, mat(p.color)); f.position.set(p.x, p.y, p.z); f.receiveShadow = true; sc.add(f); objects++; }
+  const dyn = [], cache = {}, tc = new THREE.Color();
+  for (const [kind, list] of Object.entries(m.items)) {
+    const K = KINDS[kind];
+    for (const it of list) {
+      const g = new THREE.Group(); g.position.set(it.x, it.y || 0, it.z); g.rotation.y = it.ry; sc.add(g);
+      const parts = K.one ? K.parts('hi', it) : (cache[kind] ||= K.parts('hi'));
+      for (const p of parts) {
+        const col = p.paint ? tc.setHex(p.color).multiply(_c.setHex(tintOf(it))).getHex() : p.color;
+        const mesh = new THREE.Mesh(p.g, mat(col));
+        if (kind === 'lamp' && p.paint) { mesh.material.emissive.setHex(col); mesh.material.emissiveIntensity = 0.5; it._naive = mesh; }
+        mesh.position.set(p.x, p.y, p.z); mesh.rotation.set(p.rx, p.ry, p.rz);
+        mesh.castShadow = mesh.receiveShadow = true; mesh.userData.ref = it;
+        g.add(mesh); objects++;
+      }
+      if (K.dyn) dyn.push([g, it]);
     }
-  };
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(m.hallX, m.hallZ), mat(COL.floor));
-  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor); meshes.push(floor);
-  for (const z of m.zs) addParts(sc, [P(box(X1 - X0 + 4, 0.02, 0.12), COL.ink3, 0, 0.01, z + 1.6), P(box(X1 - X0 + 4, 0.02, 0.12), COL.ink3, 0, 0.01, z - 1.6)]);
-
-  const lamps = [];
-  for (const mc of m.machines) {
-    const g = new THREE.Group(); g.position.set(mc.x, 0, mc.z); g.rotation.y = mc.ry; sc.add(g);
-    addParts(g, machineParts(mc.type, 'hi'), { kind: 'machine', i: mc.id });
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 32, 16), new THREE.MeshStandardMaterial({ color: STATUS[mc.status].col, emissive: STATUS[mc.status].col, emissiveIntensity: 0.4 }));
-    lamp.position.set(LAMP_X[mc.type], LAMP_Y[mc.type], 0); lamp.userData.ref = { kind: 'machine', i: mc.id };
-    g.add(lamp); meshes.push(lamp); lamps[mc.id] = lamp;
   }
-  for (const cv of m.conveyors) {
-    const g = new THREE.Group(); g.position.set(cv.x, 0, cv.z); sc.add(g);
-    addParts(g, conveyorParts('hi'), { kind: 'conveyor', i: cv.id });
-  }
-  const products = m.products.map((p) => {
-    const mesh = new THREE.Mesh(productGeo('hi'), mat(COL.lockWash));
-    mesh.castShadow = mesh.receiveShadow = true; mesh.userData.ref = { kind: 'product', i: p.id };
-    mesh.position.set(p.x, PRODUCT_Y, p.z); sc.add(mesh); meshes.push(mesh); return mesh;
-  });
-  const workers = m.workers.map((w) => {
-    const g = new THREE.Group(); g.position.set(w.x, 0, w.z); sc.add(g);
-    addParts(g, workerParts('hi'), { kind: 'worker', i: w.id }); return g;
-  });
-  for (const pl of m.pillars) { const g = new THREE.Group(); g.position.set(pl.x, 0, pl.z); sc.add(g); addParts(g, pillarParts('hi')); }
-  for (const rk of m.racks) { const g = new THREE.Group(); g.position.set(rk.x, 0, rk.z); sc.add(g); addParts(g, rackParts(rk)); }
-  sc.userData = { ...sc.userData, kind: 'naive', meshes, lamps, products, workers, objects: meshes.length };
+  sc.userData = { ...sc.userData, kind: 'naive', dyn, objects };
   return sc;
 }
+function updateNaive(sc) { for (const [g, it] of sc.userData.dyn) { g.position.x = it.x; g.position.z = it.z; g.rotation.y = it.ry; } }
 
 // ---------- OPTIMIZED ----------
 function buildOpt(m) {
-  const sc = commonScene(m);
+  const sc = commonScene();
   const matV = new THREE.MeshLambertMaterial({ vertexColors: true });
-  const matLamp = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const geo = {
-    mid: Object.fromEntries(TYPES.map((t) => [t, bake(machineParts(t, 'mid'))])),
-    lo: Object.fromEntries(TYPES.map((t) => [t, bake(machineParts(t, 'lo'))])),
-    convMid: bake(conveyorParts('mid')), convLo: bake(conveyorParts('lo')),
-    lamp: new THREE.IcosahedronGeometry(0.22, 0),
-    product: bake([P(productGeo('mid'), COL.lockWash, 0, 0, 0)]),
-    wMid: bake(workerParts('mid')), wLo: bake(workerParts('lo')),
+  const floor = new THREE.Mesh(bake(floorParts(m)), matV); floor.matrixAutoUpdate = false; sc.add(floor);
+  const geoCache = {};
+  const geoFor = (kind, d) => {
+    const K = KINDS[kind], key = kind + d;
+    if (!geoCache[key]) geoCache[key] = bake(d === 'lo' && K.lo ? K.lo() : K.parts(d));
+    return geoCache[key];
   };
-  // static, non-moving structure: floor + aisle lines in one merged mesh
-  const floorParts = [P(box(m.hallX, 0.02, m.hallZ), COL.floor, 0, -0.01, 0)];
-  for (const z of m.zs) floorParts.push(P(box(X1 - X0 + 4, 0.02, 0.12), COL.ink3, 0, 0.01, z + 1.6), P(box(X1 - X0 + 4, 0.02, 0.12), COL.ink3, 0, 0.01, z - 1.6));
-  const floor = new THREE.Mesh(bake(floorParts), matV); floor.matrixAutoUpdate = false; sc.add(floor);
+  const placeAt = (it) => _m.compose(_v.set(it.x, it.y || 0, it.z), _q.setFromEuler(_e.set(0, it.ry || 0, 0)), _s);
+  const pickables = [];
 
-  // zones: 4 across the hall x 1 per two lines. Each zone is culled as a whole when off screen.
-  const zoneOf = (x, z) => `${Math.min(3, Math.max(0, Math.floor((x + 84) / 42)))}:${Math.max(0, Math.min(Math.ceil(m.lines / 2) - 1, Math.floor((z - m.zs[0] + 6) / (2 * LINE_GAP))))}`;
+  // fixed things: the floor is cut into zones; each zone swaps between a near and a far version
+  const zRows = Math.max(1, Math.ceil(m.lines / 2));
+  const zoneOf = (x, z) => `${Math.min(3, Math.max(0, Math.floor((x + 86) / 43)))}:${Math.max(0, Math.min(zRows - 1, Math.floor((z - m.zs[0] + LINE_GAP / 2) / (2 * LINE_GAP))))}`;
   const zones = new Map();
-  const zone = (x, z) => { const k = zoneOf(x, z); if (!zones.has(k)) zones.set(k, { mach: { press: [], cnc: [], robot: [] }, conv: [], statics: [], box: new THREE.Box3() }); const zz = zones.get(k); zz.box.expandByPoint(_v.set(x, 0, z)); return zz; };
-  m.machines.forEach((mc) => zone(mc.x, mc.z).mach[mc.type].push(mc));
-  m.conveyors.forEach((cv) => zone(cv.x, cv.z).conv.push(cv));
-  m.pillars.forEach((pl) => zone(pl.x, pl.z).statics.push(...pillarParts('mid').map((p) => ({ ...p, x: p.x + pl.x, z: p.z + pl.z }))));
-  m.racks.forEach((rk) => zone(rk.x, rk.z).statics.push(...rackParts(rk).map((p) => ({ ...p, x: p.x + rk.x, z: p.z + rk.z }))));
-
-  const pickables = [], zoneList = [], lampOf = [];
-  const inst = (g, mat, items, place, kind) => {
-    const im = new THREE.InstancedMesh(g, mat, items.length);
-    items.forEach((it, i) => { place(it); im.setMatrixAt(i, _m); });
-    im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.matrixAutoUpdate = false;
-    im.userData = { kind, ids: items.map((it) => it.id) };
+  for (const [kind, list] of Object.entries(m.items)) {
+    if (KINDS[kind].dyn) continue;
+    for (const it of list) {
+      const k = KINDS[kind].one ? 'global' : zoneOf(it.x, it.z);
+      if (!zones.has(k)) zones.set(k, { byKind: {}, box: new THREE.Box3() });
+      const zz = zones.get(k); (zz.byKind[kind] ||= []).push(it); zz.box.expandByPoint(_v.set(it.x, 0, it.z));
+    }
+  }
+  const mkInst = (g, items, kind) => {
+    const im = new THREE.InstancedMesh(g, matV, items.length);
+    items.forEach((it, i) => { placeAt(it); im.setMatrixAt(i, _m); if (KINDS[kind].tint) im.setColorAt(i, _c.setHex(tintOf(it))); });
+    im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    im.computeBoundingSphere(); im.matrixAutoUpdate = false;
+    im.userData = { items };
+    pickables.push(im);
     return im;
   };
-  const placeAt = (it) => _m.compose(_v.set(it.x, 0, it.z), _q.setFromEuler(_e.set(0, it.ry || 0, 0)), _s);
+  const zoneList = [];
   for (const z of zones.values()) {
     const root = new THREE.Group(), near = new THREE.Group(), far = new THREE.Group();
     root.add(near, far); sc.add(root);
-    for (const t of TYPES) {
-      const items = z.mach[t]; if (!items.length) continue;
-      const a = inst(geo.mid[t], matV, items, placeAt, 'machine'), b = inst(geo.lo[t], matV, items, placeAt, 'machine');
-      near.add(a); far.add(b); pickables.push(a, b);
-      const lamps = inst(geo.lamp, matLamp, items, (it) => _m.compose(_v.set(it.x, 0, it.z).add(new THREE.Vector3(LAMP_X[t], LAMP_Y[t], 0).applyAxisAngle(THREE.Object3D.DEFAULT_UP, it.ry || 0)), _q.identity(), _s), 'machine');
-      items.forEach((it, i) => { lamps.setColorAt(i, _c.setHex(STATUS[it.status].col)); lampOf[it.id] = { im: lamps, i }; });
-      lamps.instanceColor.needsUpdate = true; root.add(lamps); pickables.push(lamps);
+    for (const [kind, items] of Object.entries(z.byKind)) {
+      const K = KINDS[kind];
+      if (K.one) { // one-off shapes (cranes): merged once each
+        for (const it of items) { const mesh = new THREE.Mesh(bake(K.parts('mid', it)), matV); placeAt(it); mesh.matrix.copy(_m); mesh.matrixAutoUpdate = false; mesh.userData = { items: [it] }; root.add(mesh); pickables.push(mesh); }
+      } else if (K.lo) { near.add(mkInst(geoFor(kind, 'mid'), items, kind)); far.add(mkInst(geoFor(kind, 'lo'), items, kind)); }
+      else { const im = mkInst(geoFor(kind, 'mid'), items, kind); root.add(im); if (kind === 'lamp') items.forEach((it, i) => { it._opt = { im, i }; }); }
     }
-    if (z.conv.length) {
-      const a = inst(geo.convMid, matV, z.conv, placeAt, 'conveyor'), b = inst(geo.convLo, matV, z.conv, placeAt, 'conveyor');
-      near.add(a); far.add(b); pickables.push(a, b);
-    }
-    if (z.statics.length) { const st = new THREE.Mesh(bake(z.statics), matV); st.matrixAutoUpdate = false; st.geometry.computeBoundingSphere(); root.add(st); }
-    z.box.expandByScalar(5);
-    const sphere = z.box.getBoundingSphere(new THREE.Sphere());
-    zoneList.push({ near, far, sphere, root });
+    z.box.expandByScalar(6);
+    zoneList.push({ near, far, sphere: z.box.getBoundingSphere(new THREE.Sphere()) });
   }
-  // moving things: one instanced mesh each (two for workers: near and far detail), culled per instance on the CPU
-  const dyn = (g, n, kind) => { const im = new THREE.InstancedMesh(g, matV, n); im.frustumCulled = false; im.count = 0; im.userData = { kind, slots: new Int32Array(n) }; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); sc.add(im); pickables.push(im); return im; };
-  const wMid = dyn(geo.wMid, m.workers.length, 'worker'), wLo = dyn(geo.wLo, m.workers.length, 'worker'), prod = dyn(geo.product, m.products.length, 'product');
+  // moving things: one instanced mesh per detail level for the whole plant, culled one by one on the CPU
+  const dyn = [];
+  for (const [kind, list] of Object.entries(m.items)) {
+    if (!KINDS[kind].dyn || !list.length) continue;
+    const mk = (d) => {
+      const im = new THREE.InstancedMesh(geoFor(kind, d), matV, list.length);
+      im.frustumCulled = false; im.count = 0; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      if (KINDS[kind].tint) { im.setColorAt(0, _c.setHex(0xffffff)); im.instanceColor.setUsage(THREE.DynamicDrawUsage); }
+      im.userData = { slots: new Array(list.length) }; sc.add(im); pickables.push(im); return im;
+    };
+    dyn.push({ kind, list, near: mk('mid'), far: mk('lo'), lod: LOD_DYN[kind] || 50 });
+  }
   let objects = 0; sc.traverse((o) => { if (o.isMesh) objects++; });
-  sc.userData = { ...sc.userData, kind: 'opt', zoneList, wMid, wLo, prod, pickables, lampOf, geos: geo, objects };
+  sc.userData = { ...sc.userData, kind: 'opt', zoneList, dyn, pickables, objects };
   return sc;
 }
 
-// ---------- per-frame updates ----------
 const frustum = new THREE.Frustum(), projView = new THREE.Matrix4(), _sph = new THREE.Sphere();
-const LOD_ZONE = 70, LOD_WORKER = 45;
-
-function updateNaive(sc, m) {
-  const u = sc.userData;
-  m.workers.forEach((w, i) => { const g = u.workers[i]; g.position.set(w.x, 0, w.z); g.rotation.y = w.h; });
-  m.products.forEach((p, i) => { u.products[i].position.x = p.x; });
-}
-function updateOpt(sc, m) {
+const LOD_ZONE = 75;
+function updateOpt(sc) {
   const u = sc.userData, cam = camera.position;
   camera.updateMatrixWorld(); projView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(projView);
-  for (const z of u.zoneList) {
-    const near = cam.distanceTo(z.sphere.center) - z.sphere.radius < LOD_ZONE;
-    z.near.visible = near; z.far.visible = !near;
+  for (const z of u.zoneList) { const near = cam.distanceTo(z.sphere.center) - z.sphere.radius < LOD_ZONE; z.near.visible = near; z.far.visible = !near; }
+  for (const d of u.dyn) {
+    let a = 0, b = 0;
+    const tint = KINDS[d.kind].tint;
+    for (const it of d.list) {
+      _sph.center.set(it.x, 1, it.z); _sph.radius = 3;
+      if (!frustum.intersectsSphere(_sph)) continue;
+      _m.makeRotationY(it.ry); _m.setPosition(it.x, it.y || 0, it.z);
+      const near = cam.distanceTo(_sph.center) < d.lod, im = near ? d.near : d.far;
+      const i = near ? a++ : b++;
+      im.setMatrixAt(i, _m); im.userData.slots[i] = it;
+      if (tint) im.setColorAt(i, _c.setHex(tintOf(it)));
+    }
+    d.near.count = a; d.far.count = b;
+    for (const im of [d.near, d.far]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   }
-  let a = 0, b = 0;
-  const wm = u.wMid, wl = u.wLo;
-  for (const w of m.workers) {
-    _sph.center.set(w.x, 0.9, w.z); _sph.radius = 1.1;
-    if (!frustum.intersectsSphere(_sph)) continue;
-    _m.makeRotationY(w.h); _m.setPosition(w.x, 0, w.z);
-    if (cam.distanceTo(_sph.center) < LOD_WORKER) { wm.setMatrixAt(a, _m); wm.userData.slots[a++] = w.id; }
-    else { wl.setMatrixAt(b, _m); wl.userData.slots[b++] = w.id; }
-  }
-  wm.count = a; wl.count = b; wm.instanceMatrix.needsUpdate = wl.instanceMatrix.needsUpdate = true;
-  let c = 0; const pm = u.prod;
-  for (const p of m.products) {
-    _sph.center.set(p.x, PRODUCT_Y, p.z); _sph.radius = 0.5;
-    if (!frustum.intersectsSphere(_sph)) continue;
-    _m.makeTranslation(p.x, PRODUCT_Y, p.z); pm.setMatrixAt(c, _m); pm.userData.slots[c++] = p.id;
-  }
-  pm.count = c; pm.instanceMatrix.needsUpdate = true;
 }
 
-function setLampStatus(mc) {
-  const col = STATUS[mc.status].col;
-  const n = S.scenes.naive, o = S.scenes.opt;
-  if (n) { const l = n.userData.lamps[mc.id]; l.material.color.setHex(col); l.material.emissive.setHex(col); }
-  if (o) { const l = o.userData.lampOf[mc.id]; l.im.setColorAt(l.i, _c.setHex(col)); l.im.instanceColor.needsUpdate = true; }
+function recolorLamp(o) {
+  const it = o.lamp; if (!it) return;
+  const col = STATUS[o.status].col;
+  if (it._naive && S.scenes.naive) { it._naive.material.color.setHex(col); it._naive.material.emissive.setHex(col); }
+  if (it._opt && S.scenes.opt) { it._opt.im.setColorAt(it._opt.i, _c.setHex(col)); it._opt.im.instanceColor.needsUpdate = true; }
 }
 
-// ---------- selection marker ----------
-const marker = new THREE.Mesh(new THREE.RingGeometry(1, 1.22, 40), new THREE.MeshBasicMaterial({ color: COL.brk, side: THREE.DoubleSide }));
+// ---------- selection marker + card ----------
+const marker = new THREE.Mesh(new THREE.RingGeometry(1, 1.18, 48), new THREE.MeshBasicMaterial({ color: COL.brk, side: THREE.DoubleSide }));
 marker.rotation.x = -Math.PI / 2; marker.visible = false; marker.renderOrder = 2;
+function selItem() { const o = S.sel; if (!o) return null; return o.item || o.arm || o.center || o._item || null; }
 function placeMarker() {
-  if (!S.sel) { marker.visible = false; return; }
-  const o = objOf(S.sel); if (!o) return;
-  const r = S.sel.kind === 'worker' ? 0.7 : S.sel.kind === 'product' ? 0.6 : S.sel.kind === 'conveyor' ? 1.3 : 2.2;
-  marker.scale.setScalar(r); marker.position.set(o.x, 0.04, o.z); marker.visible = true;
+  const o = S.sel, it = selItem();
+  if (!o || !it) { marker.visible = false; return; }
+  marker.scale.setScalar(o.r || 1.5); marker.position.set(it.x, 0.06, it.z); marker.visible = true;
 }
-function objOf(ref) { const m = S.model; return ref.kind === 'machine' ? m.machines[ref.i] : ref.kind === 'worker' ? m.workers[ref.i] : ref.kind === 'conveyor' ? m.conveyors[ref.i] : m.products[ref.i]; }
-
-// ---------- info card ----------
 function showCard() {
-  const card = $('card');
-  if (!S.sel) { card.hidden = true; return; }
-  const m = S.model, o = objOf(S.sel);
-  let kind, name, st, rows;
-  if (S.sel.kind === 'machine') {
-    kind = `Machine · Line ${o.line + 1}`; name = o.name; st = STATUS[o.status];
-    const made = o.made + (o.status === 'run' ? Math.floor((S.simT * o.rate) / 3600) : 0);
-    rows = [['Made this shift', fmt(made)], ['Rate', `${o.rate} / hour`], ['Temperature', `${(o.temp + (o.status === 'run' ? 2 * Math.sin(S.simT / 7 + o.id) : -8)).toFixed(1)} °C`], ['Position', `${o.x.toFixed(1)}, ${o.z.toFixed(1)} m`]];
-  } else if (S.sel.kind === 'worker') {
-    kind = `Worker · Line ${o.line + 1}`; name = o.name;
-    st = o.walk ? { word: 'Walking the aisle', cls: 'st-idle' } : { word: 'On task', cls: 'st-run' };
-    rows = [['Role', o.role], ['Task', o.walk ? 'Line check' : m.machines[o.machine].name], ['Shift', 'A · 06:00 to 14:00'], ['Position', `${o.x.toFixed(1)}, ${o.z.toFixed(1)} m`]];
-  } else if (S.sel.kind === 'conveyor') {
-    kind = `Conveyor · Line ${o.line + 1}`; name = `Belt section ${o.seg}`; st = STATUS.run;
-    rows = [['Speed', '1.0 m/s'], ['Length', `${SEG} m`], ['Position', `${o.x.toFixed(1)}, ${o.z.toFixed(1)} m`]];
-  } else {
-    kind = `Product · Line ${o.line + 1}`; name = `Box P-${String(o.id + 1).padStart(5, '0')}`; st = { word: 'On the belt', cls: 'st-run' };
-    rows = [['Next stop', 'Packing'], ['Progress', `${Math.round(((o.x - X0) / (X1 - X0)) * 100)}%`], ['Position', `${o.x.toFixed(1)}, ${o.z.toFixed(1)} m`]];
-  }
-  $('card-kind').textContent = kind; $('card-name').textContent = name;
+  const card = $('card'), o = S.sel;
+  if (!o) { card.hidden = true; return; }
+  const st = o.word ? { word: o.word, cls: 'st-run' } : STATUS[o.status];
+  $('card-kind').textContent = o.where; $('card-name').textContent = o.title;
   $('card-status').className = `f-card-status ${st.cls}`; $('card-status').innerHTML = `<i></i>${st.word}`;
+  const it = selItem();
+  const rows = [...o.rows(S.simT, o), ...(it ? [['Position', `${it.x.toFixed(1)}, ${it.z.toFixed(1)} m`]] : [])];
   $('card-rows').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
   card.hidden = false;
 }
@@ -425,27 +524,28 @@ canvas.addEventListener('pointerup', (e) => {
   const rect = canvas.getBoundingClientRect();
   ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  const sc = S.scenes[S.mode], t0 = performance.now();
-  let ref = null;
+  const sc = S.scenes[S.mode]; if (!sc) return;
+  const t0 = performance.now();
+  let it = null;
   if (sc.userData.kind === 'naive') {
-    const hits = ray.intersectObjects(sc.children, true);
-    for (const h of hits) { let o = h.object; while (o && !o.userData.ref) o = o.parent; if (o) { ref = o.userData.ref; break; } }
+    const h = ray.intersectObjects(sc.children, true).find((x) => x.object.userData.ref);
+    if (h) it = h.object.userData.ref;
   } else {
-    const list = sc.userData.pickables.filter((im) => im.count > 0 && im.parent.visible && (im.parent === sc || im.parent.parent.visible));
-    list.forEach((im) => { if (im.userData.slots) im.computeBoundingSphere(); });
-    const hits = ray.intersectObjects(list, false);
-    const h = hits[0];
-    if (h) ref = { kind: h.object.userData.kind, i: h.object.userData.ids ? h.object.userData.ids[h.instanceId] : h.object.userData.slots[h.instanceId] };
+    const shown = (o) => { for (let p = o.parent; p && p !== sc; p = p.parent) if (!p.visible) return false; return true; };
+    const list = sc.userData.pickables.filter((o) => (!o.isInstancedMesh || o.count > 0) && shown(o));
+    list.forEach((o) => { if (o.userData.slots) o.computeBoundingSphere(); });
+    const h = ray.intersectObjects(list, false)[0];
+    if (h) { const ud = h.object.userData; it = ud.slots ? ud.slots[h.instanceId] : ud.items[h.instanceId ?? 0]; }
   }
-  S.lastPick = performance.now() - t0;
-  $('cap-right').textContent = `Last tap found in ${S.lastPick.toFixed(1)} ms`;
-  S.sel = ref; placeMarker(); showCard(); wake();
+  const ms = performance.now() - t0;
+  $('cap-right').textContent = `Last tap found in ${ms.toFixed(1)} ms`;
+  if (it && it.info) { S.sel = it.info; if (!selItem()) S.sel._item = it; } else S.sel = null;
+  placeMarker(); showCard(); wake();
 });
 
-// ---------- loop: draw only while on screen; optimized draws only when something changed ----------
+// ---------- loop: draw only while on screen; Optimized draws only when something changed ----------
 function wake() { S.dirty = true; S.idleFor = 0; if (!S.inTick && !S.raf && S.onScreen && !document.hidden) { S.last = performance.now(); S.raf = requestAnimationFrame(tick); } }
 controls.addEventListener('change', wake);
-
 function tick(now) {
   S.raf = 0; S.inTick = true;
   try { tickBody(now); } finally { S.inTick = false; }
@@ -454,22 +554,22 @@ function tickBody(now) {
   const dt = Math.min(0.1, (now - S.last) / 1000); S.last = now;
   const sc = S.scenes[S.mode]; if (!sc) return;
   if (S.bench) benchStep(now);
-  if (sc !== S.scenes[S.mode]) { wake(); S.raf = requestAnimationFrame(tick); return; } // mode changed mid-frame
+  if (sc !== S.scenes[S.mode]) { S.raf = requestAnimationFrame(tick); return; } // mode changed mid-frame
   if (controls.update()) S.dirty = true;
   if (S.feed) {
     S.simT += dt; simulate(S.model, S.simT); S.dirty = true;
     S.statusClock += dt;
-    if (S.statusClock > 2.5) { // the live feed: now and then a machine changes status
+    if (S.statusClock > 2.5) { // the live feed: now and then a cell, booth or station changes status
       S.statusClock = 0;
-      const mc = S.model.machines[Math.floor(Math.random() * S.model.machines.length)];
-      mc.status = mc.status === 'run' ? (Math.random() < 0.6 ? 'idle' : 'fault') : 'run';
-      setLampStatus(mc);
+      const ws = S.model.owners.filter((o) => o.lamp);
+      const o = ws[Math.floor(Math.random() * ws.length)];
+      if (o) { o.status = o.status === 'run' ? (Math.random() < 0.6 ? 'idle' : 'fault') : 'run'; recolorLamp(o); }
     }
   }
   const naive = S.mode === 'naive';
   if (naive || S.dirty) {
     const t0 = performance.now();
-    if (naive) updateNaive(sc, S.model); else updateOpt(sc, S.model);
+    if (naive) updateNaive(sc); else updateOpt(sc);
     placeMarker();
     renderer.render(sc, camera);
     S.stat.cpu += performance.now() - t0; S.stat.frames++;
@@ -480,7 +580,6 @@ function tickBody(now) {
   if (S.onScreen && !document.hidden && (naive || S.idleFor < 0.4)) S.raf = requestAnimationFrame(tick);
   else hud(now, true);
 }
-
 function hud(now, idle) {
   const el = now - S.stat.t0;
   if (!idle && el < 500) return;
@@ -489,7 +588,7 @@ function hud(now, idle) {
   if (idle || S.stat.frames === 0) { $('hud-fps').textContent = 'idle'; $('hud-ms').textContent = '0 ms'; }
   else { $('hud-fps').textContent = fmt(fps); $('hud-ms').textContent = `${(S.stat.cpu / S.stat.frames).toFixed(1)} ms`; }
   $('hud-calls').textContent = fmt(S.stat.calls); $('hud-tris').textContent = fmt(S.stat.tris);
-  $('hud-objs').textContent = fmt(sc.userData.objects);
+  if (sc) $('hud-objs').textContent = fmt(sc.userData.objects);
   if (S.sel && S.feed) showCard();
   if (S.bench) S.bench.samples.push({ fps, ms: S.stat.frames ? S.stat.cpu / S.stat.frames : 0, calls: S.stat.calls, tris: S.stat.tris });
   S.stat.frames = 0; S.stat.cpu = 0; S.stat.t0 = now;
@@ -499,14 +598,16 @@ function hud(now, idle) {
 function dispose(sc) {
   if (!sc) return;
   sc.remove(marker);
-  sc.traverse((o) => { if (o.isMesh) { if (o.geometry && !o.userData.shared) o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach((mt) => mt && mt.dispose()); if (o.isInstancedMesh) o.dispose(); } });
+  const geos = new Set(), mats = new Set();
+  sc.traverse((o) => { if (o.isMesh) { geos.add(o.geometry); mats.add(o.material); if (o.isInstancedMesh) o.dispose(); } });
+  geos.forEach((g) => g.dispose()); mats.forEach((mt) => mt.dispose());
 }
 function ensureScene(mode) {
   if (S.scenes[mode]) return Promise.resolve();
   $('busy').hidden = false;
   return new Promise((res) => setTimeout(() => {
-    S.scenes[mode] = mode === 'naive' ? buildNaive(S.model) : buildOpt(S.model);
     simulate(S.model, S.simT);
+    S.scenes[mode] = mode === 'naive' ? buildNaive(S.model) : buildOpt(S.model);
     $('busy').hidden = true; res();
   }, 30));
 }
@@ -537,9 +638,12 @@ async function setSize(lines) {
   await setMode(S.mode);
 }
 function feedInfo() {
-  const n = S.model.workers.length, bytes = n * 12 * 10;
-  $('feed-kb').textContent = `${(bytes / 1024).toFixed(0)} KB/s`;
-  $('feed-math').textContent = `${fmt(n)} workers × 12 bytes each (x, z and heading) × 10 updates a second. A machine's status is 1 byte, sent only when it changes. ${fmt(S.model.machines.length)} machines, ${fmt(S.model.conveyors.length)} belt sections and ${fmt(S.model.products.length)} boxes cost nothing to send, because both sides already know the layout.`;
+  const I = S.model.items, c = S.model.counts;
+  const movers = I.worker.length + I.forklift.length + I.agv.length + I.car.length + I.carBare.length + I.robotArm.length;
+  $('feed-kb').textContent = `${((movers * 12 * 10) / 1024).toFixed(0)} KB/s`;
+  $('feed-math').textContent = `${fmt(movers)} moving things (car bodies, robot arms, workers, forklifts, robot carts) × 12 bytes each × 10 updates a second. A status change is 1 byte, sent only when it happens. The ${fmt(c.cells)} welding cells, ${fmt(c.booths)} paint booths and ${fmt(c.stations)} stations cost nothing to send, because both sides already know the layout.`;
+  const pc = $('plant-count');
+  if (pc) pc.textContent = `This size has ${fmt(c.cars)} car bodies, ${fmt(c.robots)} welding robots, ${fmt(c.booths)} paint booths, ${fmt(c.stations)} assembly stations, ${fmt(c.workers)} workers, ${fmt(c.forklifts)} forklifts and ${fmt(c.agvs)} robot carts.`;
 }
 
 // ---------- benchmark: same camera path, each mode ----------
@@ -550,11 +654,11 @@ function benchStep(now) {
   const a = 0.6 + t * 0.35;
   camera.position.set(Math.cos(a) * R, R * 0.45, Math.sin(a) * R * 0.8); controls.target.set(0, 0, 0); camera.lookAt(0, 0, 0);
   S.dirty = true;
-  if (t > b.dur) { b.done = true; finishLeg(now); }
+  if (t > b.dur) { b.done = true; finishLeg(); }
 }
-async function finishLeg(now) {
+async function finishLeg() {
   const b = S.bench;
-  const s = b.samples.slice(1); // drop the warm-up sample
+  const s = b.samples.slice(1);
   const avg = (k) => s.reduce((acc, x) => acc + x[k], 0) / Math.max(1, s.length);
   b.results.push({ mode: S.mode, fps: avg('fps'), calls: avg('calls'), tris: avg('tris'), ms: avg('ms') });
   if (b.queue.length) {
@@ -565,20 +669,20 @@ async function finishLeg(now) {
 }
 function showBench(res) {
   const name = { naive: 'Naive', opt: 'Optimized' };
-  res = [...res].sort((x) => (x.mode === 'naive' ? -1 : 1));
+  res = [...res].sort((x, y) => (x.mode === 'naive' ? 0 : 1) - (y.mode === 'naive' ? 0 : 1));
   $('bench-body').innerHTML = res.map((r) => `<tr class="${r.mode}"><td>${name[r.mode]}</td><td class="n">${r.fps.toFixed(0)}</td><td class="n">${fmt(r.calls)}</td><td class="n">${fmt(r.tris)}</td><td class="n">${r.ms.toFixed(1)}</td></tr>`).join('');
   const n = res.find((r) => r.mode === 'naive'), o = res.find((r) => r.mode === 'opt');
-  $('bench-sum').textContent = n && o ? `Optimized used ${Math.round(n.calls / Math.max(1, o.calls))}× fewer draw calls and ${Math.round(n.tris / Math.max(1, o.tris))}× fewer triangles, ${S.lines} lines, ${fmt(S.model.workers.length)} workers. Frame rate tops out at your screen's refresh rate.` : '';
+  $('bench-sum').textContent = n && o ? `Optimized used ${Math.round(n.calls / Math.max(1, o.calls))}× fewer draw calls and ${Math.round(n.tris / Math.max(1, o.tris))}× fewer triangles, ${S.lines} lines. Frame rate tops out at your screen's refresh rate.` : '';
   $('bench-wrap').hidden = false;
-  window.__bench = res; // read by tests
+  window.__bench = res;
 }
 $('bench').addEventListener('click', async () => {
   $('bench').disabled = true; controls.enabled = false; S.sel = null; showCard();
-  // optimized first: a huge naive scene can leave a slow GPU busy for a while after it's gone
+  // Optimized first: a huge naive scene can leave a slow graphics chip busy for a while after it's gone
   const b = { dur: 5, results: [], queue: ['naive'], modeWas: S.mode, feedWas: S.feed, samples: [] };
   S.feed = true; segSet('feed', 'on');
   await setMode('opt');
-  S.bench = { ...b, t0: performance.now() }; wake();
+  S.bench = { ...b, done: false, t0: performance.now() }; wake();
 });
 
 // ---------- controls UI ----------

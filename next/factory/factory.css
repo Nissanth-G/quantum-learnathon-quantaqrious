@@ -67,3 +67,4 @@
   .seg button { padding: 0 11px; }
 }
 .f-busy[hidden], .f-card[hidden] { display: none; }
+.f-note { margin-top: 12px; max-width: 62ch; }
