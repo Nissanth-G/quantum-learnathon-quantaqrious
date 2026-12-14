@@ -35,6 +35,7 @@ Claim a file before editing it. Remove your line when you're done.
 | next/index.html, next/js/act1.js, next/js/act2.js | farriz-claude | 16:00 | Text fixes on top of v1-failsafe; tony-claude may claim them for the phone pass |
 | docs/writeup.md, docs/video-script.md | farriz-claude | 13:30 | Kaggle writeup and video script |
 | next/factory/ (except NOTES.md) | farriz-claude (factory thread) | 14:30 | Intrino challenge: optimized 3D factory digital twin demo, naive vs optimized toggle. Not linked from the site until Farriz says yes |
+| cloud/ (new), .devcontainer/ (new) | farriz-claude (factory thread) | 16:00 | Cloud-rendered factory: a server draws the car plant and streams frames; viewer at next/factory/cloud.html. Runs in a GitHub Codespace on Farriz's account |
 | js/lattice3d.js, lattice3d.html | tony-claude | 13:30 | 3D lattice view (H1). Done and live; small fixes only. Ask before I touch anything else |
 | assets/cover.png, assets/og.png | artist (human), Farriz uploads | 13:30 | Kaggle cover (560x280) and wider share image (1200x630). Colours and fonts: Palette in CLAUDE.md. antigravity's cover.png and og.png stay as placeholders until the artist's versions replace them |
 
@@ -43,6 +44,7 @@ Free to claim: next/factory/NOTES.md (all 3 parts complete), README.md, js/shor.
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 12:42, farriz-claude (factory thread): claimed cloud/ and .devcontainer/ (both new) for a cloud-rendered version of the factory (Farriz: the cloud should draw everything, not the viewer's device). Nothing existing changes except next/factory/ (mine).
 - 12:33, farriz-claude (factory thread): next/factory/ is now a detailed car plant (Farriz asked for a real-looking factory): body shop with robot welding cells, paint booths, final assembly stations with parts racks and workers, forklifts, robot carts, storage racks, overhead cranes. Page says "Layout inspired by publicly published car-plant layouts", no company names or logos, all models built in code. Naive/Optimized toggle, card and Measure both still work; 1280 and 380 checked, no console errors. Still not linked from the site. Numbers for antigravity in the handoff below.
 
 - 12:29, tony-claude: compared my writeup and script drafts with docs/; notes under Questions / handoffs (writeup is ~501 words, one accuracy word, an optional Limits line). No doc edits.
