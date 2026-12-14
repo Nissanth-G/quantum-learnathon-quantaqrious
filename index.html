@@ -3,261 +3,211 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Break It, Then Lock It · Shor vs. lattice cryptography, for beginners</title>
-  <meta name="description" content="A visual, interactive beginner tutorial: see how Shor's algorithm would break RSA using period finding and the quantum Fourier transform, then see why lattice (LWE / ML-KEM) cryptography resists it.">
-  <meta name="theme-color" content="#0b0f1a">
+  <title>Break It, Then Lock It</title>
+  <meta name="description" content="A hands-on explainer: watch Shor's algorithm pick the RSA lock, then see why lattice cryptography (ML-KEM) holds against quantum computers.">
+  <meta name="theme-color" content="#ffffff">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Break It, Then Lock It">
-  <meta property="og:description" content="How a quantum computer could pick today's internet locks, and how post-quantum lattice cryptography changes them. Interactive, for complete beginners.">
+  <meta property="og:description" content="Watch a quantum computer pick the lock that guards today's internet, then see the new lock that holds.">
   <meta property="og:url" content="https://farrizjoy.github.io/QuantaQrious/">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="https://farrizjoy.github.io/QuantaQrious/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://farrizjoy.github.io/QuantaQrious/assets/og.png">
   <meta name="twitter:title" content="Break It, Then Lock It">
-  <meta name="twitter:description" content="Watch Shor's algorithm break a toy RSA lock, then see why lattice cryptography (ML-KEM) holds. Interactive, for complete beginners.">
-  <meta property="og:site_name" content="QuantaQrious · Quantum-Learn-A-Thon 2026">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0f1a'/%3E%3Cpath d='M20 28v-6a12 12 0 0 1 24 0v6' fill='none' stroke='%232dd4bf' stroke-width='5' stroke-linecap='round'/%3E%3Crect x='14' y='28' width='36' height='26' rx='6' fill='%23a78bfa'/%3E%3Cpath d='M19 41q4.5-7 9 0t9 0t9 0' fill='none' stroke='%230b0f1a' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <meta name="twitter:description" content="Watch a quantum computer pick the lock that guards today's internet, then see the new lock that holds.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M10 14V10a6 6 0 0 1 12 0v4' fill='none' stroke='%231f45d6' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='6' y='14' width='20' height='15' rx='3' fill='%23d9401e'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500;600&amp;family=Space+Grotesk:wght@600&amp;display=swap">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/page.css">
   <link rel="stylesheet" href="css/act1.css">
   <link rel="stylesheet" href="css/act2.css">
 </head>
 <body>
-  <a class="skip-link" href="#intro">Skip to content</a>
-
-  <header class="topnav" role="banner">
-    <div class="topnav-inner">
-      <a class="brand" href="#intro" aria-label="Break It, Then Lock It: back to top">
-        <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 28v-6a12 12 0 0 1 24 0v6" fill="none" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round"/><rect x="14" y="28" width="36" height="26" rx="6" fill="#a78bfa"/><path d="M19 41q4.5-7 9 0t9 0t9 0" fill="none" stroke="#0b0f1a" stroke-width="3.5" stroke-linecap="round"/></svg>
-        <span class="brand-text">Break It, <span class="brand-lock">Then Lock It</span></span>
-      </a>
-      <nav aria-label="Sections">
-        <ul class="nav-links">
-          <li><a href="#intro" data-nav>Intro</a></li>
-          <li><a href="#act1" data-nav>Act 1</a></li>
-          <li><a href="#act2" data-nav>Act 2</a></li>
-          <li><a href="#closing" data-nav>Closing</a></li>
-          <li><a href="#glossary" data-nav>Glossary</a></li>
-          <li><a class="nav-gh" href="https://github.com/farrizjoy/QuantaQrious" target="_blank" rel="noopener" aria-label="Source code on GitHub (opens in a new tab)">GitHub ↗</a></li>
-        </ul>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="#top">Break it, <b>then</b> <i>lock it</i></a>
+      <nav class="topnav" aria-label="Sections">
+        <a href="#act1">Act 1</a>
+        <a href="#act2">Act 2</a>
+        <a href="#why">Why now</a>
+        <a href="#glossary" class="opt">Glossary</a>
+        <a href="https://github.com/farrizjoy/QuantaQrious" class="opt" target="_blank" rel="noopener">GitHub</a>
       </nav>
     </div>
-    <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
+    <div class="progress" id="progress"></div>
   </header>
 
-  <noscript>
-    <div class="noscript">This tutorial is interactive and needs JavaScript. The text below still reads fine, but the simulations, calculator and quiz will not run without it.</div>
-  </noscript>
-
   <main>
-    <!-- ============ INTRO ============ -->
-    <section id="intro" class="section hero-section">
-      <div class="container">
-        <div class="hero">
-          <p class="eyebrow">QuantaQrious · Post-quantum cryptography, explained from zero</p>
-          <h1>Break It, <span class="grad-lock">Then Lock It</span></h1>
-          <p class="hook">Today's internet locks could be picked by a big enough quantum computer. Here's how, and how we're changing the locks.</p>
-          <div class="hero-actions">
-            <a class="btn btn-primary btn-lg" href="#act1">Start Act 1 <span aria-hidden="true">→</span></a>
-            <a class="btn btn-ghost btn-lg" href="https://github.com/farrizjoy/QuantaQrious" target="_blank" rel="noopener">Source and notebook on GitHub ↗</a>
+    <section id="top" class="band hero">
+      <div class="wrap hero-grid">
+        <div class="hero-text">
+          <h1>Break it, <span class="break">then</span> <span class="lock">lock&nbsp;it.</span></h1>
+          <p class="lede">A quantum computer could pick the lock that guards today's internet. Watch how, then see the new lock that holds.</p>
+          <div class="actions">
+            <a class="btn" href="#act1">Start</a>
+            <a class="link" href="#act2">Skip to the new lock</a>
           </div>
+          <p class="hero-need small">You only need: multiplying, and remainders<br><span class="num">14 mod 12 = 2</span>, like a clock.</p>
+          <p class="hero-team">QuantaQrious · Quantum-Learn-A-Thon 2026</p>
         </div>
-
-        <ol class="roadmap" aria-label="What you will do">
-          <li class="card road-step road-quantum">
-            <span class="step-label">Act 1</span>
-            <h3>Break RSA with Shor</h3>
-            <p>Watch a (simulated) quantum computer find a hidden rhythm in a number sequence, and use it to split a number into its prime factors.</p>
-          </li>
-          <li class="card road-step road-lock">
-            <span class="step-label">Act 2</span>
-            <h3>Lock with lattices</h3>
-            <p>Build a lock from a grid of points and a pinch of deliberate noise, the idea behind ML-KEM (Kyber), and see why that trick leaves no rhythm to find.</p>
-          </li>
-          <li class="card road-step road-now">
-            <span class="step-label">Closing</span>
-            <h3>Why it matters now</h3>
-            <p>Secrets recorded today could be decrypted later. Use a calculator to check whether your data is already at risk.</p>
-          </li>
-        </ol>
-
-        <aside class="card need-box" aria-labelledby="need-title">
-          <h2 id="need-title" class="h3">What you need to know: almost nothing</h2>
-          <p>Just multiplication and remainders. The one new word is <strong>mod</strong> (short for <em>modulo</em>), which means "the remainder after dividing".</p>
-          <div class="clock-row">
-            <svg class="clock" viewBox="0 0 120 120" role="img" aria-label="A clock showing 2 o'clock: 14 hours after midnight">
-              <circle cx="60" cy="60" r="54" class="clock-face"/>
-              <g class="clock-ticks">
-                <text x="60" y="20">12</text><text x="103" y="64">3</text><text x="60" y="108">6</text><text x="17" y="64">9</text>
-              </g>
-              <line x1="60" y1="60" x2="60" y2="22" class="clock-min"/>
-              <line x1="60" y1="60" x2="84" y2="46" class="clock-hour"/>
-              <circle cx="60" cy="60" r="4" class="clock-pin"/>
-            </svg>
-            <p>A clock is arithmetic <span class="mono">mod 12</span>: 14 hours after midnight the hand shows 2, because 14 ÷ 12 leaves remainder 2. We write <span class="mono">14 mod 12 = 2</span>. Numbers that "wrap around" like this are everywhere in cryptography.</p>
-          </div>
-        </aside>
+        <figure class="hero-vis">
+          <canvas id="hero-canvas" role="img" aria-label="A padlock cracks under a regular wave pattern, then a new lock forms from a lattice of dots and holds as the waves pass through."></canvas>
+          <figcaption class="hero-cap" id="hero-cap" aria-hidden="true">Today's lock</figcaption>
+        </figure>
       </div>
     </section>
 
-    <!-- ============ ACT 1 ============ -->
-    <section id="act1" class="section act act-quantum">
-      <div class="container">
-        <header class="section-head">
-          <span class="step-label">Act 1 · Break it</span>
-          <h2>How Shor's algorithm breaks RSA</h2>
-          <p class="lede">RSA's safety rests on one fact: multiplying two primes is easy, but splitting the result back into them is very hard for ordinary computers. Shor's algorithm turns factoring into a different question, "when does this pattern repeat?", which a quantum computer can answer using interference.</p>
-        </header>
-        <div id="act1-root"></div>
+    <section id="act1" class="band act1"><div class="wrap" id="act1-root"></div></section>
+
+    <section id="act2" class="band zone act2"><div class="wrap" id="act2-root"></div></section>
+
+    <section id="act2-3d" class="band l3d-band" aria-labelledby="l3d-h">
+      <div class="wrap l3d-grid">
+        <div class="l3d-copy">
+          <p class="kicker lock-ink">One more dimension</p>
+          <h2 id="l3d-h">Now try it in 3D</h2>
+          <p>Drag to spin the lattice. The good key still rounds a noisy point back to the right dot. The bad key, for the very same dots, usually misses.</p>
+          <p class="small">Each added dimension makes the bad key worse. ML-KEM works in hundreds of them.</p>
+        </div>
+        <div data-lattice3d></div>
       </div>
     </section>
 
-    <!-- ============ ACT 2 ============ -->
-    <section id="act2" class="section act act-lock">
-      <div class="container">
-        <header class="section-head">
-          <span class="step-label">Act 2 · Lock it</span>
-          <h2>Why lattice cryptography resists it</h2>
-          <p class="lede">Learning With Errors (LWE) hides a secret inside equations that are each slightly wrong. Without the noise they are easy to solve; with it, finding the secret becomes a hard geometry puzzle on a lattice, and no known quantum algorithm, Shor's included, solves it efficiently.</p>
-        </header>
-        <div id="act2-root"></div>
-      </div>
-    </section>
-
-    <!-- ============ CLOSING ============ -->
-    <section id="closing" class="section">
-      <div class="container">
-        <header class="section-head">
-          <span class="step-label">Closing · Why it matters now</span>
-          <h2>Harvest now, decrypt later</h2>
-          <p class="lede">No quantum computer today can break RSA-2048. But an attacker can <strong>record encrypted traffic now</strong> and keep it until one exists. So the question isn't "is RSA broken today?" but "will my secrets still matter when it is?"</p>
+    <section id="why" class="band why">
+      <div class="wrap">
+        <header class="why-head">
+          <h2>Why it matters now</h2>
+          <p class="lede">No quantum computer can break RSA today. But anyone can record encrypted traffic now and read it later, once one exists.</p>
         </header>
 
-        <div class="card calc" id="mosca-calc">
-          <h3>Is your data already at risk? <span class="muted small">Mosca's inequality</span></h3>
-          <p>Michele Mosca (2015) put it as a simple test: if <span class="mono">X + Y &gt; Z</span>, you have a problem.</p>
-          <div class="controls calc-controls">
-            <label class="slider">
-              <span class="slider-top"><span><b class="tag tag-x">X</b> Years your data must stay secret</span><output id="out-x" for="sl-x">10</output></span>
-              <input type="range" id="sl-x" min="0" max="50" step="1" value="10" aria-describedby="hint-x">
-              <span class="hint" id="hint-x">Medical records, state secrets and mortgages can need decades.</span>
-            </label>
-            <label class="slider">
-              <span class="slider-top"><span><b class="tag tag-y">Y</b> Years to migrate to new crypto</span><output id="out-y" for="sl-y">5</output></span>
-              <input type="range" id="sl-y" min="0" max="20" step="1" value="5" aria-describedby="hint-y">
-              <span class="hint" id="hint-y">Big organisations often take many years to replace cryptography everywhere.</span>
-            </label>
-            <label class="slider">
-              <span class="slider-top"><span><b class="tag tag-z">Z</b> Years until a quantum computer can break RSA</span><output id="out-z" for="sl-z">15</output></span>
-              <input type="range" id="sl-z" min="1" max="50" step="1" value="15" aria-describedby="hint-z">
-              <span class="hint" id="hint-z">Nobody knows. Expert estimates vary widely, so pick your own guess.</span>
-            </label>
-          </div>
-
-          <div class="timeline" aria-hidden="true">
-            <div class="tl-track">
-              <div class="tl-seg tl-y" id="tl-y"><span>migrate</span></div>
-              <div class="tl-seg tl-x" id="tl-x"><span>must stay secret</span></div>
-              <div class="tl-q" id="tl-z"><span class="tl-q-label">⚛ quantum break</span></div>
-              <div class="tl-danger" id="tl-danger"></div>
+        <div class="mosca" id="mosca">
+          <div class="mosca-copy">
+            <h3>Harvest now, decrypt later</h3>
+            <p class="small">Michele Mosca's test (2015): if <span class="num">X + Y &gt; Z</span>, data you send today is already at risk.</p>
+            <div class="sliders">
+              <label class="sl">
+                <span class="sl-top"><span><b class="sl-key">X</b> Years your data must stay secret</span><output class="num" id="out-x" for="sl-x">10</output></span>
+                <input type="range" id="sl-x" min="0" max="50" step="1" value="10">
+              </label>
+              <label class="sl">
+                <span class="sl-top"><span><b class="sl-key">Y</b> Years to switch to new locks</span><output class="num" id="out-y" for="sl-y">5</output></span>
+                <input type="range" id="sl-y" min="0" max="20" step="1" value="5">
+              </label>
+              <label class="sl">
+                <span class="sl-top"><span><b class="sl-key">Z</b> Years until a quantum computer breaks RSA</span><output class="num" id="out-z" for="sl-z">12</output></span>
+                <input type="range" id="sl-z" min="1" max="50" step="1" value="12">
+              </label>
+              <p class="small sl-note">Z is a guess. Nobody knows it, so pick your own.</p>
             </div>
-            <div class="tl-axis"><span>today</span><span id="tl-max">70 yrs</span></div>
           </div>
-
-          <div class="verdict" id="verdict" role="status" aria-live="polite"></div>
-          <p class="note small">A simplification: Mosca's model treats the years as known numbers. In reality Z is uncertain, which is exactly why many organisations start migrating early.</p>
-        </div>
-
-        <h3 class="sub-head">RSA-2048 vs ML-KEM-768</h3>
-        <div class="table-wrap">
-          <table class="compare">
-            <caption class="sr-only">Comparison of RSA-2048 and ML-KEM-768</caption>
-            <thead>
-              <tr><th scope="col"></th><th scope="col" class="th-quantum">RSA-2048</th><th scope="col" class="th-lock">ML-KEM-768</th></tr>
-            </thead>
-            <tbody>
-              <tr><th scope="row">Hard problem</th><td>Factoring a large number</td><td>Module Learning With Errors (Module-LWE)</td></tr>
-              <tr><th scope="row">Broken by Shor?</th><td><span class="bad-text">Yes, in theory</span>, given a large enough fault-tolerant quantum computer (none exists today)</td><td><span class="ok-text">No known quantum attack</span> breaks it efficiently</td></tr>
-              <tr><th scope="row">Public key size</th><td class="mono">256 bytes</td><td class="mono">1,184 bytes</td></tr>
-              <tr><th scope="row">Ciphertext size</th><td class="mono">256 bytes</td><td class="mono">1,088 bytes</td></tr>
-              <tr><th scope="row">Standard</th><td>Published 1977; standardised in PKCS #1 and in use for decades</td><td>NIST FIPS 203, August 2024</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="note small">The price of quantum safety is bigger keys: about a kilobyte instead of a few hundred bytes, which today's networks handle easily.</p>
-
-        <h3 class="sub-head">What happens next</h3>
-        <div class="grid-2">
-          <div class="card">
-            <h4>Hybrid locks are already here</h4>
-            <p>Major browsers (Chrome among them) and networks such as Cloudflare already use <strong>hybrid key exchange</strong>: a classical method (X25519) and ML-KEM together. An attacker would have to break <em>both</em>, so you lose nothing if either one turns out weaker than hoped.</p>
-          </div>
-          <div class="card">
-            <h4>Messaging apps too</h4>
-            <p>Signal added a post-quantum layer to how chats start (PQXDH, built on Kyber, the algorithm that became ML-KEM). Governments and standards bodies are now planning the move away from RSA and elliptic-curve cryptography over the coming years.</p>
+          <div class="mosca-vis">
+            <div class="tl" aria-hidden="true">
+              <div class="tl-row"><span class="tl-lab">Switching</span><div class="tl-track"><div class="tl-bar tl-y" id="tl-y"></div></div></div>
+              <div class="tl-row"><span class="tl-lab">Secret</span><div class="tl-track"><div class="tl-bar tl-x" id="tl-x"></div></div></div>
+              <div class="tl-row tl-risk-row"><span class="tl-lab">Exposed</span><div class="tl-track"><div class="tl-bar tl-risk" id="tl-risk"></div></div></div>
+              <div class="tl-zwrap"><div class="tl-z" id="tl-z"><span id="tl-z-lab">Quantum break</span></div></div>
+              <div class="tl-axis"><span>Today</span><span class="num" id="tl-max">+60 yrs</span></div>
+            </div>
+            <p class="verdict" id="verdict" role="status" aria-live="polite"></p>
           </div>
         </div>
 
-        <h3 class="sub-head">Check yourself</h3>
-        <div class="quiz" id="quiz"></div>
-        <p class="quiz-score" id="quiz-score" aria-live="polite"></p>
+        <div class="cmp">
+          <h3>Old lock, new lock</h3>
+          <div class="cmp-grid">
+            <div class="cmp-head"></div>
+            <div class="cmp-head break">RSA-2048</div>
+            <div class="cmp-head lock">ML-KEM-768</div>
+
+            <div class="cmp-k">Hard problem</div>
+            <div>Factoring a large number</div>
+            <div>Module learning with errors</div>
+
+            <div class="cmp-k">Shor's algorithm</div>
+            <div><span class="status-bad">Breaks it</span> <span class="small">given a big enough error-corrected machine</span></div>
+            <div><span class="status-ok">No known attack</span></div>
+
+            <div class="cmp-k">Standard</div>
+            <div>1977 idea, PKCS #1</div>
+            <div>NIST FIPS 203, August 2024</div>
+          </div>
+
+          <div class="sizes" id="sizes">
+            <div class="size">
+              <span class="size-k">Public key</span>
+              <div class="size-row"><span class="size-name">RSA</span><span class="size-bar"><i class="b-break" style="--w:.216"></i></span><span class="num">256 B</span></div>
+              <div class="size-row"><span class="size-name">ML-KEM</span><span class="size-bar"><i class="b-lock" style="--w:1"></i></span><span class="num">1,184 B</span></div>
+            </div>
+            <div class="size">
+              <span class="size-k">Ciphertext</span>
+              <div class="size-row"><span class="size-name">RSA</span><span class="size-bar"><i class="b-break" style="--w:.216"></i></span><span class="num">256 B</span></div>
+              <div class="size-row"><span class="size-name">ML-KEM</span><span class="size-bar"><i class="b-lock" style="--w:.919"></i></span><span class="num">1,088 B</span></div>
+            </div>
+            <p class="small">The price of safety: about 2 KB per handshake instead of half a kilobyte. Today's networks barely notice.</p>
+          </div>
+
+          <p class="hybrid">It is already happening: browsers such as Chrome and apps such as Signal now mix ML-KEM (or Kyber, its earlier name) with today's key exchange, so an attacker would have to break both.</p>
+        </div>
+
+        <div class="quiz" id="quiz">
+          <h3>Check yourself</h3>
+          <div class="quiz-body" id="quiz-body"></div>
+        </div>
       </div>
     </section>
 
-    <!-- ============ GLOSSARY ============ -->
-    <section id="glossary" class="section">
-      <div class="container">
-        <header class="section-head">
-          <span class="step-label">Reference</span>
+    <section id="glossary" class="band zone gloss">
+      <div class="wrap">
+        <div class="gloss-head">
           <h2>Glossary</h2>
-          <p class="lede">Every new word in this tutorial, in plain language.</p>
-        </header>
-        <div class="controls">
-          <label for="glossary-filter" class="sr-only">Filter glossary</label>
-          <input type="search" id="glossary-filter" class="search" placeholder="Search terms, e.g. lattice" autocomplete="off">
+          <label class="gloss-search">
+            <span class="sr-only">Filter terms</span>
+            <input type="search" id="gloss-filter" placeholder="Filter terms" autocomplete="off">
+          </label>
         </div>
-        <dl class="glossary" id="glossary-list">
-          <div class="g-item"><dt>Modular arithmetic (mod)</dt><dd>Arithmetic that wraps around, like a clock. "a mod N" is the remainder when a is divided by N, so 14 mod 12 = 2.</dd></div>
-          <div class="g-item"><dt>Period</dt><dd>How long a repeating pattern takes to repeat. For 7<sup>x</sup> mod 15 the values go 1, 7, 4, 13, 1, 7, 4, 13…, so the period r is 4.</dd></div>
-          <div class="g-item"><dt>Qubit</dt><dd>The quantum version of a bit. Before it is measured it can be in a combination of 0 and 1, each with an amplitude that can be positive, negative or complex.</dd></div>
-          <div class="g-item"><dt>Superposition</dt><dd>A quantum state that is a weighted combination of many possible values at once. Measuring it gives just one value, at random, with probabilities set by the weights.</dd></div>
-          <div class="g-item"><dt>Interference</dt><dd>When amplitudes add up, like waves. Matching ones reinforce each other; opposite ones cancel. Quantum algorithms are designed so wrong answers cancel and useful ones get stronger.</dd></div>
-          <div class="g-item"><dt>QFT (quantum Fourier transform)</dt><dd>A quantum circuit that turns a repeating pattern into sharp peaks, using interference. In Shor's algorithm the peaks land near multiples of (number of outcomes) ÷ r, revealing the period r.</dd></div>
-          <div class="g-item"><dt>Continued fractions</dt><dd>A classical way to find the simple fraction closest to a decimal. Shor's algorithm uses it to read the period r out of a measured number.</dd></div>
-          <div class="g-item"><dt>RSA</dt><dd>A public-key system from 1977 whose security relies on factoring a large number N = p × q being hard. Knowing p and q lets you compute the private key.</dd></div>
-          <div class="g-item"><dt>Lattice</dt><dd>A regular grid of points in space, made by adding whole-number multiples of a few starting arrows (vectors). In high dimensions they hide very hard puzzles.</dd></div>
-          <div class="g-item"><dt>Basis</dt><dd>The starting arrows that generate a lattice. The same lattice has many bases: a "good" short, nearly square one makes puzzles easy; a "bad" long, skewed one makes them hard.</dd></div>
-          <div class="g-item"><dt>SVP (shortest vector problem)</dt><dd>Find the shortest non-zero arrow in a lattice. Easy to see in 2D, believed very hard in hundreds of dimensions, even for quantum computers.</dd></div>
-          <div class="g-item"><dt>CVP (closest vector problem)</dt><dd>Given a point that is not on the lattice, find the lattice point closest to it. Decrypting LWE without the secret is essentially a CVP.</dd></div>
-          <div class="g-item"><dt>LWE (Learning With Errors)</dt><dd>Recovering a secret from equations that each have a small random error added. Without errors, simple elimination solves it; with errors, it becomes a hard lattice problem.</dd></div>
-          <div class="g-item"><dt>ML-KEM / Kyber</dt><dd>A key-exchange method based on Module-LWE. Developed as Kyber and standardised by NIST in August 2024 as FIPS 203, under the name ML-KEM.</dd></div>
-          <div class="g-item"><dt>Post-quantum cryptography</dt><dd>Ordinary software cryptography, running on today's computers, designed to stay secure even against attackers with large quantum computers.</dd></div>
-          <div class="g-item"><dt>Harvest now, decrypt later</dt><dd>Recording encrypted data today and storing it, hoping to decrypt it once a powerful enough quantum computer exists. It is why migration matters before such machines arrive.</dd></div>
+        <dl class="gloss-list" id="gloss-list">
+          <div><dt>Modular arithmetic</dt><dd>Arithmetic that wraps around like a clock: <span class="num">a mod N</span> is the remainder after dividing by N.</dd></div>
+          <div><dt>Period</dt><dd>How long a pattern takes to repeat; <span class="num">7<sup>x</sup> mod 15</span> runs 1, 7, 4, 13, 1… so its period is 4.</dd></div>
+          <div><dt>Qubit</dt><dd>A quantum bit that, until measured, holds a weighted mix of 0 and 1.</dd></div>
+          <div><dt>Superposition</dt><dd>A weighted mix of many values at once; measuring it gives just one, at random.</dd></div>
+          <div><dt>Interference</dt><dd>Amplitudes add like waves: matching ones grow, opposite ones cancel.</dd></div>
+          <div><dt>QFT</dt><dd>The quantum Fourier transform turns a repeating pattern into sharp peaks that reveal its period.</dd></div>
+          <div><dt>Continued fractions</dt><dd>A classical trick that finds the simple fraction nearest a decimal, used to read off the period.</dd></div>
+          <div><dt>RSA</dt><dd>A 1977 public-key lock that is safe only while factoring a large <span class="num">N = p × q</span> stays hard.</dd></div>
+          <div><dt>Lattice</dt><dd>A regular grid of points made from whole-number sums of a few starting arrows.</dd></div>
+          <div><dt>Basis</dt><dd>The starting arrows of a lattice; short square ones make puzzles easy, long skewed ones make them hard.</dd></div>
+          <div><dt>Shortest vector problem</dt><dd>Find the shortest non-zero arrow in a lattice, believed very hard in hundreds of dimensions.</dd></div>
+          <div><dt>Closest vector problem</dt><dd>Find the lattice point nearest a given point off the lattice.</dd></div>
+          <div><dt>Learning with errors</dt><dd>Recover a secret from equations that are each slightly wrong; the small errors make it a hard lattice puzzle.</dd></div>
+          <div><dt>ML-KEM (Kyber)</dt><dd>A key exchange built on module learning with errors, standardised by NIST as FIPS 203 in August 2024.</dd></div>
+          <div><dt>Harvest now, decrypt later</dt><dd>Storing encrypted data today in the hope of decrypting it once a big quantum computer exists.</dd></div>
         </dl>
-        <p class="note" id="glossary-empty" hidden>No matching terms. Try a shorter word.</p>
+        <p class="small" id="gloss-empty" hidden>No match. Try a shorter word.</p>
       </div>
     </section>
   </main>
 
-  <footer class="footer">
-    <div class="container footer-inner">
-      <div>
-        <p class="footer-title">Break It, Then Lock It</p>
-        <p class="muted">Team <strong>QuantaQrious</strong> · Quantum-Learn-A-Thon 2026 · Track 4: Post-quantum cryptography</p>
-        <p class="muted">Made for complete beginners.</p>
-      </div>
-      <div class="footer-links">
-        <a class="btn btn-ghost" href="https://farrizjoy.github.io/QuantaQrious/">Live demo</a>
-        <a class="btn btn-ghost" href="https://github.com/farrizjoy/QuantaQrious" target="_blank" rel="noopener">Source on GitHub</a>
-        <a class="btn btn-ghost" href="https://github.com/farrizjoy/QuantaQrious/blob/main/notebook/shor_lattice.ipynb" target="_blank" rel="noopener">Notebook</a>
-        <a class="btn btn-ghost" href="#intro">Back to top ↑</a>
-      </div>
+  <footer class="foot">
+    <div class="wrap">
+      <p>Team QuantaQrious · Quantum-Learn-A-Thon 2026 · Track 4</p>
+      <nav aria-label="Project links">
+        <a href="https://farrizjoy.github.io/QuantaQrious/">Live demo</a>
+        <a href="https://github.com/farrizjoy/QuantaQrious" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/farrizjoy/QuantaQrious/blob/main/notebook/shor_lattice.ipynb" target="_blank" rel="noopener">Notebook</a>
+        <a href="https://github.com/farrizjoy/QuantaQrious#sources" target="_blank" rel="noopener">Sources</a>
+      </nav>
     </div>
   </footer>
 
-  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
   <script src="js/shor.js"></script>
   <script src="js/lwe.js"></script>
+  <script src="js/lattice3d.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/hero.js"></script>
   <script src="js/act1.js"></script>
   <script src="js/act2.js"></script>
   <script src="js/main.js"></script>

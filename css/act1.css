@@ -1,173 +1,50 @@
-/* act1.css — Act 1 "Break It". Uses the shared variables from style.css. */
+/* act1.css — Act 1 "Break it". Everything is scoped under .act1.
+   The design system (style.css) does most of the work; this only adds
+   the two stacked canvases on the stage, the caption strip and the
+   big result lines in the steps. */
 
-#act1-root { display: flex; flex-direction: column; gap: 18px; }
+.act1 .act-head .kicker { color: var(--break); }
+.act1 .act-head .link { padding-top: 4px; font-size: 15px; }
 
-/* ---------- intro + progress ---------- */
-.a1-intro p { margin: 0 0 12px; line-height: 1.55; }
-.a1-intro-controls { flex-wrap: wrap; gap: 10px; }
-.a1-progress {
-  list-style: none; display: flex; gap: 8px; padding: 0; margin: 14px 0 0; flex-wrap: wrap;
+/* The stage: two canvases (spike chart underneath, scene on top) fill the
+   panel ABOVE a caption strip. The caption has its own space, so it can
+   never sit on top of the lock, the PIN tiles or any chart marks. */
+.act1 .a1-stage { --a1-cap-h: 46px; }
+.act1 .a1-stage canvas { top: 0; bottom: auto; height: calc(100% - var(--a1-cap-h)); }
+.act1 .a1-stage canvas.a1-main { pointer-events: none; z-index: 2; }
+.act1 .a1-stage canvas.a1-bars { z-index: 1; opacity: 0; pointer-events: none; transition: opacity .2s var(--ease); }
+.act1 .a1-stage canvas.a1-bars.is-on { opacity: 1; pointer-events: auto; }
+.act1 .a1-stage .tip { z-index: 4; }
+.act1 .a1-stage .cap {
+  z-index: 3; left: 0; right: 0; bottom: 0; height: var(--a1-cap-h);
+  padding: 4px 16px; align-items: center; align-content: center; row-gap: 0;
+  background: var(--zone); border-top: 1px solid var(--line);
+  font-size: 12.5px; line-height: 1.3; overflow: hidden;
 }
-.a1-progress li a {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 30px; height: 30px; border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--muted) 40%, transparent);
-  color: var(--muted); text-decoration: none; font-size: 13px; font-family: var(--mono);
-  transition: background .25s, color .25s, border-color .25s;
-}
-.a1-progress li.open a { border-color: var(--accent); color: var(--text); }
-.a1-progress li.done a { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 700; }
+.act1 .a1-stage .cap sup { font-size: .72em; line-height: 0; }
 
-/* ---------- step cards ---------- */
-.a1-step {
-  position: relative;
-  border-left: 3px solid var(--accent);
-  transition: opacity .35s, filter .35s, border-color .35s;
-  scroll-margin-top: 16px;
+/* One big result line per step */
+.act1 .a1-result {
+  margin: 16px 0 10px;
+  font: 600 clamp(22px, 3vw, 30px)/1.15 var(--head);
+  letter-spacing: -0.02em; color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
-.a1-step.done { border-left-color: var(--ok); }
-.a1-step-head { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
-.a1-step-head h3 { margin: 2px 0 0; font-size: 1.2rem; }
-.a1-step-titles { flex: 1; min-width: 0; }
-.a1-num {
-  flex: none; width: 38px; height: 38px; border-radius: 50%;
-  display: inline-flex; align-items: center; justify-content: center;
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
-  color: var(--accent); font-weight: 700; font-family: var(--mono);
-}
-.a1-step.done .a1-num { background: var(--ok); color: var(--bg); }
-.a1-lockhint, .a1-done-badge {
-  font-size: 12px; padding: 3px 10px; border-radius: 999px; display: none; white-space: nowrap;
-}
-.a1-lockhint { background: var(--panel-2); color: var(--muted); }
-.a1-done-badge { background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); }
-.a1-step.locked .a1-lockhint { display: inline-block; }
-.a1-step.done .a1-done-badge { display: inline-block; }
+.act1 .a1-result .a1-key { color: var(--break); font: inherit; }
+.act1 .a1-result .num { font: inherit; }
+.act1 .a1-res-lock, .act1 .a1-res-waves, .act1 .a1-res-measure { min-height: 1.15em; }
+.act1 .a1-result .a1-note { display: block; font: 400 14px/1.4 var(--body); letter-spacing: 0; color: var(--ink-3); }
 
-/* locked: still visible and scrollable, but dimmed and not clickable */
-.a1-step.locked { opacity: .5; filter: saturate(.4); border-left-color: var(--muted); }
-.a1-step.locked .a1-body { pointer-events: none; user-select: none; }
+/* step details */
+.act1 .step .field { margin: 14px 0 10px; }
+.act1 .step input[type=range] { display: block; }
+.act1 .a1-hist { min-height: 1.4em; margin-top: 10px; color: var(--ink-3); }
+.act1 .a1-fracmsg, .act1 .a1-openmsg { min-height: 2.6em; }
+.act1 .a1-fracmsg .link, .act1 .a1-openmsg .link { padding-block: 0; min-height: 0; }
+.act1 .a1-openmsg .seg { margin-top: 4px; }
+.act1 sup { font-size: .7em; }
 
-.a1-body p { line-height: 1.55; }
-.a1-why {
-  margin: 14px 0 0; padding-top: 10px; font-size: .92rem; color: var(--muted);
-  border-top: 1px dashed color-mix(in srgb, var(--muted) 30%, transparent);
-}
-.a1-why strong { color: var(--text); }
-.a1-small { font-size: .85rem; color: var(--muted); }
-
-/* ---------- pills ---------- */
-.a1-pills { flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
-.a1-pill { cursor: pointer; font-family: var(--mono); transition: background .2s, color .2s, transform .1s; }
-.a1-pill:active { transform: scale(.96); }
-.a1-pill.active, .a1-pill[aria-pressed="true"] {
-  background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 700;
-}
-.a1-pill:focus-visible, #act1-root .btn:focus-visible, #a1-bits:focus-visible {
-  outline: 2px solid var(--accent); outline-offset: 2px;
-}
-
-/* ---------- step 1: key + vault ---------- */
-.a1-grid { gap: 14px; }
-.a1-box {
-  background: var(--panel-2); border-radius: var(--radius, 12px); padding: 14px 16px;
-  border: 1px solid color-mix(in srgb, var(--muted) 18%, transparent);
-}
-.a1-box-label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.a1-key { font-size: 1.5rem; line-height: 1.5; margin: 6px 0; }
-.a1-key strong { color: var(--accent); }
-
-.a1-vault { transition: border-color .5s, box-shadow .5s; }
-.a1-vault.open {
-  border-color: var(--ok);
-  box-shadow: 0 0 0 1px var(--ok), 0 0 28px color-mix(in srgb, var(--ok) 35%, transparent);
-}
-.a1-vault-6 { margin: 12px 0; max-width: 420px; }
-.a1-vault-top { display: flex; align-items: center; gap: 12px; }
-.a1-lock { color: var(--danger); width: 40px; flex: none; transition: color .5s; }
-.a1-lock.open { color: var(--ok); }
-.a1-lock-svg { width: 40px; height: 45px; display: block; overflow: visible; }
-.a1-shackle {
-  transform-box: fill-box; transform-origin: 100% 100%;
-  transition: transform .6s cubic-bezier(.3, 1.6, .5, 1);
-}
-.a1-lock.open .a1-shackle { transform: translateY(-7px) rotate(28deg); }
-
-.a1-digits { display: flex; gap: 10px; margin: 14px 0 10px; }
-.a1-digit {
-  width: 52px; height: 64px; border-radius: 10px;
-  display: inline-flex; align-items: center; justify-content: center;
-  font-size: 1.6rem; font-weight: 700;
-  background: var(--bg); color: var(--danger);
-  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
-  transition: color .3s, border-color .3s, background .3s;
-}
-.a1-digit.flip { animation: a1-flip .45s ease-in-out; }
-.a1-digit.revealed {
-  color: var(--ok); border-color: var(--ok);
-  background: color-mix(in srgb, var(--ok) 12%, var(--bg));
-}
-@keyframes a1-flip {
-  0% { transform: rotateX(0); }
-  50% { transform: rotateX(90deg); }
-  100% { transform: rotateX(0); }
-}
-.a1-small-btn { padding: 4px 12px; font-size: 13px; }
-
-/* ---------- charts ---------- */
-.a1-chart { width: 100%; height: 320px; margin: 6px 0 10px; }
-.a1-chart-short { height: 240px; }
-
-/* ---------- step 3 ---------- */
-.a1-reg {
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  border-radius: var(--radius, 12px); padding: 10px 14px; line-height: 1.5;
-}
-.a1-reg strong { color: var(--accent); }
-.a1-history { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; min-height: 30px; }
-.a1-hist.good { border-color: var(--ok); }
-.a1-hist.bad { border-color: var(--danger); color: var(--muted); }
-.a1-hist.active { background: var(--warn); border-color: var(--warn); color: var(--bg); }
-
-/* ---------- step 4: table ---------- */
-.a1-table-wrap { overflow-x: auto; margin: 10px 0; }
-.a1-table { border-collapse: collapse; width: 100%; font-size: .92rem; }
-.a1-table th, .a1-table td {
-  text-align: left; padding: 8px 10px;
-  border-bottom: 1px solid color-mix(in srgb, var(--muted) 20%, transparent);
-}
-.a1-table th { color: var(--muted); font-weight: 600; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
-.a1-table tbody tr:hover { background: var(--panel-2); }
-
-/* ---------- step 5/6: maths ---------- */
-.a1-math {
-  background: var(--panel-2); border-radius: var(--radius, 12px); padding: 12px 16px;
-  line-height: 1.9; margin: 10px 0; overflow-x: auto;
-}
-.a1-math strong { color: var(--accent); }
-.a1-big { font-size: 1.35rem; font-weight: 700; }
-.a1-win { border-color: var(--ok); animation: a1-pop .5s ease-out; }
-@keyframes a1-pop { from { transform: scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
-
-/* ---------- step 7 ---------- */
-.a1-slider-label { display: block; margin-bottom: 6px; }
-.a1-slider-label strong { color: var(--accent); }
-#a1-bits { width: 100%; accent-color: var(--accent); }
-.a1-ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 2px; }
-.a1-bigstat { margin: 14px 0 4px; line-height: 1.4; }
-.a1-bignum { font-size: 2rem; font-weight: 700; color: var(--accent); margin-right: 4px; }
-
-/* ---------- motion + phone ---------- */
-@media (prefers-reduced-motion: reduce) {
-  .a1-step, .a1-shackle, .a1-digit, .a1-vault { transition: none; }
-  .a1-digit.flip, .a1-win { animation: none; }
-}
-@media (max-width: 720px) {
-  .a1-grid { display: grid; grid-template-columns: 1fr; }
-  .a1-step-head { flex-wrap: wrap; gap: 10px; }
-  .a1-chart { height: 260px; }
-  .a1-chart-short { height: 260px; }
-  .a1-digit { width: 44px; height: 54px; font-size: 1.3rem; }
-  .a1-key { font-size: 1.25rem; }
-  .a1-intro-controls .btn { width: 100%; }
+@media (max-width: 420px) {
+  .act1 .a1-stage { --a1-cap-h: 50px; }
+  .act1 .a1-stage .cap { padding: 4px 12px; font-size: 12px; }
 }

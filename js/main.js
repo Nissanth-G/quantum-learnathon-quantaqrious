@@ -1,75 +1,57 @@
 /*
- * main.js — page-level behaviour for "Break It, Then Lock It".
- * Nav highlighting, reading progress, smooth scroll, Mosca calculator,
- * self-check quiz, glossary filter. Plain IIFE, no globals.
+ * main.js — page shell: scroll progress, nav state, Mosca calculator,
+ * quiz, glossary filter. Plain IIFE, no globals.
  */
 (function () {
   'use strict';
 
-  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function $(sel, root) { return (root || document).querySelector(sel); }
-  function $all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-  /* ---------- Nav highlighting ---------- */
-  function initNav() {
-    var links = $all('[data-nav]');
-    var byId = {};
-    links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
-    var sections = Object.keys(byId).map(function (id) { return document.getElementById(id); }).filter(Boolean);
-
-    function setActive(id) {
-      links.forEach(function (a) {
-        var on = a === byId[id];
-        a.classList.toggle('active', on);
-        if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
-      });
-    }
-
-    if ('IntersectionObserver' in window) {
-      var visible = {};
-      var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) { visible[e.target.id] = e.isIntersecting; });
-        // pick the first section (in page order) that is crossing the middle band
-        for (var i = 0; i < sections.length; i++) {
-          if (visible[sections[i].id]) { setActive(sections[i].id); return; }
-        }
-      }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
-      sections.forEach(function (s) { io.observe(s); });
-    }
-    setActive('intro');
-
-    // smooth scroll for in-page links (CSS handles it too; this also moves focus for keyboard users)
-    $all('a[href^="#"]').forEach(function (a) {
-      a.addEventListener('click', function (ev) {
-        var id = a.getAttribute('href').slice(1);
-        var target = id && document.getElementById(id);
-        if (!target) return;
-        ev.preventDefault();
-        target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-        if (history.replaceState) history.replaceState(null, '', '#' + id);
-        if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
-        target.focus({ preventScroll: true });
-      });
-    });
-  }
-
-  /* ---------- Reading progress ---------- */
+  /* ---------- scroll progress ---------- */
   function initProgress() {
-    var bar = $('#progress-bar');
+    var bar = $('#progress');
     if (!bar) return;
-    var ticking = false;
+    var queued = false;
     function update() {
+      queued = false;
       var doc = document.documentElement;
-      var max = doc.scrollHeight - doc.clientHeight;
-      var p = max > 0 ? Math.min(1, Math.max(0, (window.scrollY || doc.scrollTop) / max)) : 0;
-      bar.style.width = (p * 100).toFixed(2) + '%';
-      ticking = false;
+      var max = (doc.scrollHeight - window.innerHeight) || 1;
+      var p = Math.min(1, Math.max(0, (window.scrollY || doc.scrollTop || 0) / max));
+      bar.style.transform = 'scaleX(' + p.toFixed(4) + ')';
     }
     window.addEventListener('scroll', function () {
-      if (!ticking) { ticking = true; window.requestAnimationFrame(update); }
+      if (!queued) { queued = true; requestAnimationFrame(update); }
     }, { passive: true });
     window.addEventListener('resize', update);
     update();
+  }
+
+  /* ---------- nav: mark the section in view ---------- */
+  function initNav() {
+    var links = $$('.topnav a[href^="#"]');
+    var map = {};
+    links.forEach(function (a) { map[a.getAttribute('href').slice(1)] = a; });
+    var ids = Object.keys(map);
+    var sections = ids.map(function (id) { return document.getElementById(id); }).filter(Boolean);
+    if (!sections.length || !window.IntersectionObserver) return;
+    function set(id) {
+      links.forEach(function (a) {
+        if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      });
+    }
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) set(e.target.id); });
+    }, { rootMargin: '-40% 0px -55% 0px' });
+    sections.forEach(function (s) { io.observe(s); });
+    // the hero clears the mark
+    var top = document.getElementById('top');
+    if (top) {
+      new IntersectionObserver(function (es) {
+        if (es[0].isIntersecting) set('');
+      }, { rootMargin: '-40% 0px -55% 0px' }).observe(top);
+    }
   }
 
   /* ---------- Mosca calculator ---------- */
@@ -77,8 +59,8 @@
     var sx = $('#sl-x'), sy = $('#sl-y'), sz = $('#sl-z');
     if (!sx || !sy || !sz) return;
     var ox = $('#out-x'), oy = $('#out-y'), oz = $('#out-z');
-    var segX = $('#tl-x'), segY = $('#tl-y'), qLine = $('#tl-z'), danger = $('#tl-danger');
-    var maxLabel = $('#tl-max'), verdict = $('#verdict');
+    var barX = $('#tl-x'), barY = $('#tl-y'), risk = $('#tl-risk'), zMark = $('#tl-z');
+    var maxLab = $('#tl-max'), verdict = $('#verdict');
 
     function yrs(n) { return n + (n === 1 ? ' year' : ' years'); }
 
@@ -90,217 +72,140 @@
       sz.setAttribute('aria-valuetext', yrs(Z));
 
       var span = Math.max(X + Y, Z, 10);
-      span = Math.ceil((span * 1.1) / 5) * 5;          // a little headroom, round to 5
-      function pct(v) { return (v / span * 100) + '%'; }
+      span = Math.ceil((span * 1.1) / 10) * 10;
+      function frac(v) { return (v / span).toFixed(4); }
 
-      segY.style.left = '0%'; segY.style.width = pct(Y);
-      segX.style.left = pct(Y); segX.style.width = pct(X);
-      qLine.style.left = 'calc(' + pct(Z) + ' - 1px)';
-      qLine.classList.toggle('flip', Z / span > 0.7);
-      maxLabel.textContent = '+' + span + ' yrs';
+      // bars and marker span the full track and move by transform only
+      var over = X + Y - Z;
+      barY.style.transform = 'scaleX(' + frac(Y) + ')';
+      barX.style.transform = 'translateX(' + (Y / span * 100).toFixed(3) + '%) scaleX(' + frac(X) + ')';
+      risk.style.transform = over > 0
+        ? 'translateX(' + (Z / span * 100).toFixed(3) + '%) scaleX(' + frac(over) + ')'
+        : 'translateX(' + (Z / span * 100).toFixed(3) + '%) scaleX(0)';
+      zMark.style.transform = 'translateX(' + (Z / span * 100).toFixed(3) + '%)';
+      zMark.classList.toggle('flip', Z / span > 0.5);
+            maxLab.textContent = '+' + span + ' yrs';
 
-      var risk = X + Y > Z;
-      if (risk) {
-        danger.style.left = pct(Z);
-        danger.style.width = pct(X + Y - Z);
-        danger.hidden = false;
+      if (over > 0) {
+        verdict.innerHTML = '<span class="status-bad">At risk</span> <span class="num">' + X + ' + ' + Y + ' &gt; ' + Z +
+          '</span>. Data sent today still needs protecting ' + yrs(over) + ' after a quantum computer could read it.';
+      } else if (over === 0) {
+        verdict.innerHTML = '<span class="status-bad">Cutting it fine</span> <span class="num">' + X + ' + ' + Y + ' = ' + Z +
+          '</span>. Any delay tips you over.';
       } else {
-        danger.hidden = true;
-      }
-
-      var gap = Math.abs(X + Y - Z);
-      verdict.className = 'verdict ' + (risk ? 'risk' : 'safe');
-      if (risk) {
-        verdict.innerHTML = '<span aria-hidden="true">✗ </span>At risk: <span class="mono">X + Y = ' + (X + Y) +
-          ' &gt; Z = ' + Z + '</span>. Data encrypted with RSA today could still need protecting for ' + yrs(gap) +
-          ' after a quantum computer arrives (the striped red zone). Someone who records it now could read it then.';
-      } else if (gap === 0) {
-        verdict.innerHTML = '<span aria-hidden="true">! </span>Cutting it fine: <span class="mono">X + Y = Z = ' + Z +
-          '</span>. Any delay in migrating, or an earlier quantum computer, tips you into danger.';
-        verdict.className = 'verdict risk';
-      } else {
-        verdict.innerHTML = '<span aria-hidden="true">✓ </span>Safe for now: <span class="mono">X + Y = ' + (X + Y) +
-          ' &le; Z = ' + Z + '</span>. Your secrets expire ' + yrs(gap) +
-          ' before your estimated quantum break, as long as migration really finishes on time.';
+        verdict.innerHTML = '<span class="status-ok">Safe for now</span> <span class="num">' + X + ' + ' + Y + ' &lt; ' + Z +
+          '</span>. Your secrets expire ' + yrs(-over) + ' before the break, if the switch finishes on time.';
       }
     }
     [sx, sy, sz].forEach(function (s) { s.addEventListener('input', update); });
     update();
   }
 
-  /* ---------- Quiz ---------- */
+  /* ---------- Quiz: one question at a time ---------- */
   var QUIZ = [
     {
-      q: '1. What does Shor\'s algorithm actually use the quantum computer to find?',
-      options: [
-        'The two prime factors p and q, directly',
-        'The period r: how often aˣ mod N repeats',
-        'The RSA private key, by trying every possible key',
-        'A random number that happens to divide N'
-      ],
+      q: "What does Shor's algorithm use the quantum computer to find?",
+      options: ['The two prime factors, directly', 'The period r of aˣ mod N', 'The private key, by trying every key'],
       answer: 1,
-      why: 'The quantum part only finds the period r of aˣ mod N. Ordinary maths then does the rest: when r is even (and aʳᐟ² ≠ −1 mod N), gcd(aʳᐟ² ± 1, N) gives the factors of N.'
+      why: 'The quantum part finds only the period r. Ordinary maths, gcd(a^(r/2) ± 1, N), then gives the factors.'
     },
     {
-      q: '2. Why does the small random noise matter so much in Learning With Errors?',
-      options: [
-        'It makes the numbers too large for computers to store',
-        'It hides the secret from the person who legitimately decrypts',
-        'Without it, simple elimination solves the equations; with it, recovering the secret becomes a hard closest-vector problem on a lattice',
-        'It stops quantum computers from running at all'
-      ],
-      answer: 2,
-      why: 'Exact linear equations can be solved step by step (Gaussian elimination). Adding small errors breaks that: you must find the lattice point closest to a noisy target (CVP), which is believed hard even for quantum computers. The real owner has a secret that lets them strip the noise off.'
+      q: 'Why does the small noise in learning with errors matter?',
+      options: ['It makes the numbers too big to store', 'It turns easy elimination into a hard closest-point problem', 'It stops quantum computers from running'],
+      answer: 1,
+      why: 'Exact equations fall to simple elimination. With noise you must find the nearest lattice point, which is believed hard even for quantum computers.'
     },
     {
-      q: '3. Does the quantum Fourier transform work by trying all answers at once?',
-      options: [
-        'Yes: it checks every possible answer in parallel and reports the right one',
-        'No: it arranges amplitudes so wrong answers cancel out through interference, and values linked to the period become likely',
-        'Yes, but only for numbers smaller than 1,000',
-        'No: it is just a faster classical computer'
-      ],
+      q: 'Does the quantum Fourier transform try every answer at once?',
+      options: ['Yes, it checks them all in parallel', 'No, wrong answers cancel by interference'],
       answer: 1,
-      why: 'A measurement returns only one outcome, so "trying everything at once" would give you a random answer. The QFT makes amplitudes interfere: contributions to wrong outcomes cancel, and outcomes near multiples of (number of outcomes) ÷ r reinforce. That is why we measure a peak, not a random value.'
+      why: 'A measurement gives one outcome. Interference makes wrong outcomes cancel, so values near multiples of Q/r become likely.'
     }
   ];
 
   function initQuiz() {
-    var root = $('#quiz');
-    if (!root) return;
-    var scoreEl = $('#quiz-score');
-    var results = new Array(QUIZ.length);
+    var body = $('#quiz-body');
+    if (!body) return;
+    var i = 0, score = 0;
 
-    function renderScore() {
-      var answered = results.filter(function (r) { return r !== undefined; }).length;
-      var right = results.filter(function (r) { return r === true; }).length;
-      if (!answered) { scoreEl.textContent = ''; return; }
-      scoreEl.textContent = 'Score: ' + right + ' / ' + QUIZ.length + ' on first tries' +
-        (answered === QUIZ.length ? (right === QUIZ.length ? '. Perfect: you can explain this to a friend.' : '. Revisit the explanations above and try again.') : '');
+    function render() {
+      if (i >= QUIZ.length) {
+        body.innerHTML = '<p class="quiz-done"><span class="num">' + score + ' / ' + QUIZ.length + '</span> ' +
+          (score === QUIZ.length ? 'All right. You can explain both acts.' : 'Worth a second look at the acts above.') + '</p>' +
+          '<div class="actions"><button type="button" class="link" data-act="again">Try again</button></div>';
+        return;
+      }
+      var it = QUIZ[i];
+      body.innerHTML =
+        '<p class="quiz-count num">' + (i + 1) + ' / ' + QUIZ.length + '</p>' +
+        '<p class="quiz-q" id="quiz-q">' + it.q + '</p>' +
+        '<div class="quiz-opts" role="group" aria-labelledby="quiz-q">' +
+        it.options.map(function (o, k) {
+          return '<button type="button" class="quiz-opt" data-k="' + k + '">' + o + '</button>';
+        }).join('') +
+        '</div>' +
+        '<p class="quiz-why" aria-live="polite"></p>' +
+        '<div class="actions quiz-next" hidden><button type="button" class="btn" data-act="next">' +
+        (i === QUIZ.length - 1 ? 'See score' : 'Next question') + '</button></div>';
     }
 
-    QUIZ.forEach(function (item, qi) {
-      var card = document.createElement('div');
-      card.className = 'card q-card';
-      var title = document.createElement('p');
-      title.className = 'q-title';
-      title.id = 'q-title-' + qi;
-      title.textContent = item.q;
-      card.appendChild(title);
-
-      var opts = document.createElement('div');
-      opts.className = 'q-options';
-      opts.setAttribute('role', 'group');
-      opts.setAttribute('aria-labelledby', title.id);
-      card.appendChild(opts);
-
-      var fb = document.createElement('div');
-      fb.className = 'q-feedback';
-      fb.setAttribute('aria-live', 'polite');
-      fb.hidden = true;
-
-      item.options.forEach(function (text, oi) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'btn q-opt';
-        var mark = document.createElement('span');
-        mark.className = 'q-mark';
-        mark.setAttribute('aria-hidden', 'true');
-        mark.textContent = String.fromCharCode(65 + oi);
-        var label = document.createElement('span');
-        label.textContent = text;
-        b.appendChild(mark); b.appendChild(label);
-        b.addEventListener('click', function () {
-          var correct = oi === item.answer;
-          if (results[qi] === undefined) results[qi] = correct;
-          $all('.q-opt', opts).forEach(function (o, k) {
-            o.classList.remove('correct', 'wrong');
-            o.setAttribute('aria-pressed', k === oi ? 'true' : 'false');
-          });
-          b.classList.add(correct ? 'correct' : 'wrong');
-          if (correct) {
-            b.querySelector('.q-mark').textContent = '✓';
-            $all('.q-opt', opts).forEach(function (o) { o.disabled = true; });
-          } else {
-            b.querySelector('.q-mark').textContent = '✗';
-          }
-          fb.hidden = false;
-          fb.className = 'q-feedback ' + (correct ? 'ok' : 'bad');
-          fb.innerHTML = '';
-          var head = document.createElement('strong');
-          head.textContent = correct ? 'Correct. ' : 'Not quite, try another option. ';
-          fb.appendChild(head);
-          fb.appendChild(document.createTextNode(correct ? item.why : hintFor(qi)));
-          renderScore();
-        });
-        opts.appendChild(b);
+    body.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button');
+      if (!b) return;
+      if (b.dataset.act === 'next') { i++; render(); var f = body.querySelector('button'); if (f) f.focus(); return; }
+      if (b.dataset.act === 'again') { i = 0; score = 0; render(); return; }
+      if (b.dataset.k == null || body.querySelector('.quiz-opt[disabled]')) return;
+      var it = QUIZ[i], k = +b.dataset.k, right = k === it.answer;
+      if (right) score++;
+      $$('.quiz-opt', body).forEach(function (o) {
+        o.disabled = true;
+        var kk = +o.dataset.k;
+        if (kk === it.answer) o.classList.add('is-right');
+        else if (kk === k) o.classList.add('is-wrong');
       });
-      card.appendChild(fb);
-      root.appendChild(card);
+      var why = $('.quiz-why', body);
+      why.innerHTML = '<span class="' + (right ? 'status-ok' : 'status-bad') + '">' + (right ? 'Right' : 'Not quite') + '</span> ' + it.why;
+      var nx = $('.quiz-next', body);
+      nx.hidden = false;
     });
-  }
-
-  function hintFor(qi) {
-    return [
-      'Hint: the quantum computer answers a question about repetition, not about factors directly.',
-      'Hint: think about what happens to step-by-step equation solving when every equation is slightly wrong.',
-      'Hint: you only ever get one measurement result. What makes the useful one likely?'
-    ][qi];
+    render();
   }
 
   /* ---------- Glossary filter ---------- */
   function initGlossary() {
-    var input = $('#glossary-filter');
-    var list = $('#glossary-list');
+    var input = $('#gloss-filter'), list = $('#gloss-list'), empty = $('#gloss-empty');
     if (!input || !list) return;
-    var items = $all('.g-item', list).map(function (el) {
-      var dt = el.querySelector('dt');
-      return { el: el, dt: dt, html: dt.innerHTML, text: el.textContent.toLowerCase() };
-    });
-    var empty = $('#glossary-empty');
-
-    function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
-
+    var items = $$('#gloss-list > div');
     input.addEventListener('input', function () {
       var q = input.value.trim().toLowerCase();
       var shown = 0;
       items.forEach(function (it) {
-        var match = !q || it.text.indexOf(q) !== -1;
-        it.el.hidden = !match;
-        if (match) shown++;
-        // highlight the term name only (definitions contain markup like <sup>)
-        if (q && match) {
-          var plain = it.dt.textContent;
-          var re = new RegExp('(' + escapeRe(q) + ')', 'ig');
-          it.dt.innerHTML = plain.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; })
-            .replace(re, '<mark>$1</mark>');
-        } else {
-          it.dt.innerHTML = it.html;
-        }
+        var hit = !q || it.textContent.toLowerCase().indexOf(q) !== -1;
+        it.hidden = !hit;
+        if (hit) shown++;
       });
-      empty.hidden = shown !== 0;
+      if (empty) empty.hidden = shown !== 0;
     });
   }
 
-  /* ---------- Gentle reveal for cards outside the acts ---------- */
-  function initReveal() {
-    if (reduceMotion || !('IntersectionObserver' in window)) return;
-    var els = $all('#intro .card, #closing .card, #closing .table-wrap');
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-      });
-    }, { rootMargin: '0px 0px -8% 0px' });
-    els.forEach(function (el) { el.classList.add('reveal'); io.observe(el); });
+  /* ---------- key-size bars grow when seen ---------- */
+  function initSizes() {
+    var el = $('#sizes');
+    if (!el) return;
+    if (!window.IntersectionObserver || (window.UI && UI.reduced)) { el.classList.add('in'); return; }
+    var io = new IntersectionObserver(function (es) {
+      if (es[0].isIntersecting) { el.classList.add('in'); io.disconnect(); }
+    }, { threshold: 0.3 });
+    io.observe(el);
   }
 
   function init() {
-    initNav();
+    initSizes();
     initProgress();
+    initNav();
     initMosca();
     initQuiz();
     initGlossary();
-    initReveal();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

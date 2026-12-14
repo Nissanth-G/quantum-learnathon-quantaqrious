@@ -1,712 +1,1041 @@
 /*
- * act1.js — Act 1 "Break It": how Shor's algorithm breaks a toy RSA vault.
- * Owner: Person 2 (UI).  All maths comes from js/shor.js (window.Shor).
+ * act1.js — Act 1 "Break it" (redesign).
+ * Renders a scrollytelling sequence into #act1-root:
+ *   a sticky stage on the left (ONE canvas that changes scene per step,
+ *   cross-fading between scenes) and short steps on the right.
  *
- * Layout: 7 numbered step cards inside <div id="act1-root">.
- *   1 The lock        (pick N, see public key + encrypted PIN)
- *   2 Pick a guess a  (a^x mod N chart, repeat length r shaded)
- *   3 Quantum step    (QFT probability spikes, "Measure" button)
- *   4 Spike -> r      (continued fractions table)
- *   5 Factors         (gcd lines)
- *   6 Unlock          (compute d, decrypt PIN, vault animation)
- *   7 Scale it up     (key-size slider, qubit estimates)
- * Steps unlock in order (a card gets the class "locked" until the one before
- * it is done) but every card stays visible so the page can be scrolled.
+ * Scenes / steps:
+ *   lock      the toy RSA padlock and the encrypted PIN
+ *   seq       a^x mod N, drawn in, with repeats shaded every r
+ *   waves     the QFT as interference: arrows chained tip to tail
+ *   measure   the spike chart (UI.bars, on an overlay canvas) + falling dot
+ *   fraction  y/Q -> continued-fraction convergents -> r
+ *   open      the gcd lines, the padlock opens, the PIN flips
+ *   scale     logical qubits for real RSA vs. today's machines (log scale)
  *
- * To extend: add a render function, call it from the matching set*() action,
- * and add its unlock rule in refreshLocks().
+ * All maths comes from ../js/shor.js (global Shor). Helpers from js/ui.js (global UI).
+ * Exposes window.Act1 = { state, autoplay } for tests.
  */
 (function () {
   'use strict';
 
-  var Shor = window.Shor;
+  const Shor = window.Shor;
+  const UI = window.UI;
 
   /* ------------------------------------------------------------------ */
-  /* Constants and state                                                 */
+  /* Constants                                                           */
   /* ------------------------------------------------------------------ */
 
-  // The three toy moduli and their true factors (only used to MAKE the key;
-  // the attacker side of the page never reads these).
-  var MODULI = { 15: [3, 5], 21: [3, 7], 35: [5, 7] };
+  // Toy moduli and the primes used to MAKE each key (the attacker never reads these).
+  const MODULI = { 15: [3, 5], 21: [3, 7], 35: [5, 7] };
+  // Bases with a clean demo for each N (even r, factors work).
+  const DEFAULT_A = { 15: 7, 21: 2, 35: 2 };
+  // Key sizes for the last step's slider (bits).
+  const KEY_BITS = [8, 16, 32, 64, 128, 256, 512, 1024, 2048, 3072, 4096];
+  // Published estimates (see the qubitsForRSA comment in ../js/shor.js).
+  const TODAY = 1000;            // largest machines today: about a thousand noisy qubits
+  const GIDNEY_2025 = 1e6;       // under 1 million noisy qubits for RSA-2048
+  const GIDNEY_EKERA_2019 = 2e7; // about 20 million noisy qubits for RSA-2048
+  const FADE_MS = 250;           // scene cross-fade: short, so two scenes never linger together
 
-  // Key sizes for the "scale it up" slider (bits).
-  var KEY_BITS = [4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 3072, 4096];
+  /* ------------------------------------------------------------------ */
+  /* State                                                               */
+  /* ------------------------------------------------------------------ */
 
-  // Everything the page knows right now. Reset downstream fields when an
-  // upstream choice changes (see setN / setA).
-  var S = {
-    N: null, keys: null, pin: [], cipher: [], // step 1
-    a: null, r: null,                          // step 2 (r = true period, for the chart)
-    qft: null, history: [], y: null,           // step 3
-    pf: null,                                  // step 4 (periodFromPeak result)
-    fac: null,                                 // step 5 (factors result)
-    opened: false,                             // step 6
-    bitsIndex: KEY_BITS.indexOf(2048),         // step 7
-    autoplaying: false
+  const S = {
+    N: 15, keys: null, pin: [], cipher: [],    // the lock
+    a: 7, r: 4, qft: null,                     // the rhythm and the QFT
+    wavePos: 0, waveY: 0, playing: false,      // interference sweep
+    history: [], y: null, pf: null, fac: null, // measure, fraction, factors
+    opened: false, bits: 2048,
   };
 
-  var root; // #act1-root
+  // Animation values (all 0..1 unless noted). Drawing reads these.
+  const A = {
+    scene: 'lock', from: null, mix: 1, mixStart: 0,
+    seqT: 1, fracT: 1, gcdT: 1, openT: 0, flipT: 0,
+    drop: null,            // {y, t} falling dot in the measure scene
+    logical: Shor.qubitsForRSA(2048).logical, // shown (tweened) logical qubit count
+  };
+
+  let C = {};              // resolved colours and font families
+  let cv, bars, scrolly, loop, stageEl, capEl, barsEl;
+  const dom = {};
+  let busy = false;        // autoplay running
+  let wavesStarted = false;
 
   /* ------------------------------------------------------------------ */
   /* Small helpers                                                       */
   /* ------------------------------------------------------------------ */
 
-  function $(id) { return document.getElementById(id); }
-  function fmt(n) { return Number(n).toLocaleString('en-US'); }
-  function sleep(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const fmt = (n) => UI.fmt(n);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  // Theme colours come from the CSS variables in style.css.
-  function cssVar(name, fallback) {
-    var v = getComputedStyle(document.documentElement).getPropertyValue(name);
-    return (v && v.trim()) || fallback;
-  }
-  function theme() {
-    return {
-      text: cssVar('--text', '#e6e8ef'),
-      muted: cssVar('--muted', '#9aa3b2'),
-      accent: cssVar('--accent', '#a78bfa'),
-      lock: cssVar('--lock', '#2dd4bf'),
-      ok: cssVar('--ok', '#22c55e'),
-      danger: cssVar('--danger', '#ef4444'),
-      warn: cssVar('--warn', '#f59e0b')
+  function readColours() {
+    C = {
+      ink: UI.css('--ink'), ink2: UI.css('--ink-2'), ink3: UI.css('--ink-3'),
+      line: UI.css('--line'), zone: UI.css('--zone'), brk: UI.css('--break'),
+      body: UI.css('--body'), mono: UI.css('--mono'), head: UI.css('--head'),
     };
   }
 
-  // Turn "#rrggbb" into rgba() so we can make faint bands.
-  function alpha(color, a) {
-    var m = /^#([0-9a-f]{6})$/i.exec(color.trim());
-    if (!m) return color;
-    var n = parseInt(m[1], 16);
-    return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')';
+  // Mix two hex colours (t = 0 gives c1). Used for subtle shading of the lock.
+  function mixHex(c1, c2, t) {
+    const p = (c) => { let h = c.replace('#', ''); if (h.length === 3) h = h.split('').map((x) => x + x).join(''); const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+    if (!/^#/.test(c1) || !/^#/.test(c2)) return c1;
+    const a = p(c1), b = p(c2);
+    return 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',') + ')';
   }
 
-  // Shared Plotly look: transparent, themed text, no toolbar.
-  function baseLayout(extra) {
-    var t = theme();
-    var layout = {
-      paper_bgcolor: 'rgba(0,0,0,0)',
-      plot_bgcolor: 'rgba(0,0,0,0)',
-      font: { color: t.text, size: 13 },
-      margin: { l: 56, r: 16, t: 28, b: 48 },
-      showlegend: false,
-      xaxis: { gridcolor: alpha(t.muted, 0.15), zerolinecolor: alpha(t.muted, 0.3) },
-      yaxis: { gridcolor: alpha(t.muted, 0.15), zerolinecolor: alpha(t.muted, 0.3) },
-      bargap: 0.15
-    };
-    for (var k in extra) {
-      if (typeof extra[k] === 'object' && !Array.isArray(extra[k]) && layout[k]) {
-        for (var j in extra[k]) layout[k][j] = extra[k][j];
-      } else layout[k] = extra[k];
+  function font(px, weight, fam) {
+    return (weight || 400) + ' ' + Math.round(px) + 'px ' + (fam === 'mono' ? C.mono : fam === 'head' ? C.head : C.body);
+  }
+
+  // Draw text with one call. o: {size, weight, fam, color, align, base}
+  function text(ctx, str, x, y, o) {
+    o = o || {};
+    ctx.font = font(o.size || 13, o.weight, o.fam);
+    ctx.fillStyle = o.color || C.ink;
+    ctx.textAlign = o.align || 'left';
+    ctx.textBaseline = o.base || 'alphabetic';
+    ctx.fillText(str, x, y);
+  }
+
+  // Text with raised, smaller exponents. parts: ['7', ['x'], ' mod 15'] (an array = superscript).
+  // Returns the drawn width. Honours o.align (left / center / right).
+  function rich(ctx, parts, x, y, o) {
+    o = o || {};
+    const size = o.size || 13, small = size * 0.68;
+    const segs = parts.map((p) => Array.isArray(p) ? { s: String(p[0]), up: true } : { s: String(p), up: false });
+    let total = 0;
+    segs.forEach((g) => { ctx.font = font(g.up ? small : size, o.weight, o.fam); g.w = ctx.measureText(g.s).width; total += g.w + (g.up ? 1 : 0); });
+    let cx = o.align === 'center' ? x - total / 2 : o.align === 'right' ? x - total : x;
+    if (o.bg) {
+      ctx.fillStyle = o.bg;
+      const top = o.base === 'middle' ? y - size * 0.75 : y - size * 1.05;
+      ctx.fillRect(cx - 5, top, total + 10, size * 1.5);
     }
-    return layout;
-  }
-  var PLOT_CONFIG = { responsive: true, displayModeBar: false };
-
-  function plot(id, data, layout) {
-    var node = $(id);
-    if (!node) return;
-    if (!window.Plotly) {
-      node.innerHTML = '<p class="note">Charts need Plotly, which did not load. Check your internet connection.</p>';
-      return;
-    }
-    window.Plotly.react(node, data, layout, PLOT_CONFIG);
-  }
-
-  // A row of pill buttons. opts: {values, current, label(v), aria(v), onPick(v)}
-  function renderPills(container, opts) {
-    container.innerHTML = '';
-    opts.values.forEach(function (v) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'pill a1-pill' + (v === opts.current ? ' active' : '');
-      b.textContent = opts.label ? opts.label(v) : String(v);
-      b.setAttribute('aria-label', opts.aria(v));
-      b.setAttribute('aria-pressed', v === opts.current ? 'true' : 'false');
-      b.addEventListener('click', function () { opts.onPick(v); });
-      container.appendChild(b);
+    segs.forEach((g) => {
+      const dy = g.up ? -size * (o.base === 'middle' ? 0.32 : 0.42) : 0;
+      text(ctx, g.s, cx + (g.up ? 1 : 0), y + dy, { size: g.up ? small : size, weight: o.weight, fam: o.fam, color: o.color, align: 'left', base: o.base });
+      cx += g.w + (g.up ? 1 : 0);
     });
+    return total;
+  }
+
+  // A canvas label on a solid strip of the panel colour, so it never sits on top of marks.
+  function label(ctx, str, x, y, o) {
+    o = Object.assign({}, o);
+    return rich(ctx, Array.isArray(str) ? str : [str], x, y, Object.assign(o, { bg: o.bg || C.zone }));
+  }
+
+  // Largest font size (<= size) at which str fits in maxW.
+  function fit(ctx, str, maxW, size, weight, fam) {
+    let s = size;
+    ctx.font = font(s, weight, fam);
+    while (s > 9 && ctx.measureText(str).width > maxW) { s -= 1; ctx.font = font(s, weight, fam); }
+    return s;
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function arrowHead(ctx, x0, y0, x1, y1, size) {
+    const ang = Math.atan2(y1 - y0, x1 - x0);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 - size * Math.cos(ang - 0.45), y1 - size * Math.sin(ang - 0.45));
+    ctx.lineTo(x1 - size * Math.cos(ang + 0.45), y1 - size * Math.sin(ang + 0.45));
+    ctx.closePath();
+    ctx.fill();
   }
 
   /* ------------------------------------------------------------------ */
-  /* Page skeleton                                                       */
+  /* State changes                                                       */
   /* ------------------------------------------------------------------ */
 
-  function stepCard(n, title, body, why) {
-    return '' +
-      '<section class="card a1-step" id="a1-s' + n + '" data-step="' + n + '" aria-labelledby="a1-s' + n + '-title">' +
-      '  <header class="a1-step-head">' +
-      '    <span class="a1-num" aria-hidden="true">' + n + '</span>' +
-      '    <div class="a1-step-titles">' +
-      '      <div class="step-label">Step ' + n + ' of 7</div>' +
-      '      <h3 id="a1-s' + n + '-title">' + title + '</h3>' +
-      '    </div>' +
-      '    <span class="a1-lockhint" aria-hidden="true">Finish step ' + (n - 1) + ' first</span>' +
-      '    <span class="a1-done-badge" aria-hidden="true">Done</span>' +
-      '  </header>' +
-      '  <div class="a1-body">' + body + '</div>' +
-      '  <p class="a1-why"><strong>Why it matters:</strong> ' + why + '</p>' +
-      '</section>';
-  }
-
-  // Inline SVG padlock. The shackle group lifts and swings when .open is set.
-  var LOCK_SVG = '' +
-    '<svg class="a1-lock-svg" viewBox="0 0 64 72" aria-hidden="true">' +
-    '  <g class="a1-shackle"><path d="M18 34 V22 a14 14 0 0 1 28 0 V34" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></g>' +
-    '  <rect x="8" y="32" width="48" height="36" rx="8" fill="currentColor"/>' +
-    '  <circle cx="32" cy="48" r="5" fill="var(--bg, #0b0d14)"/>' +
-    '  <rect x="30" y="50" width="4" height="10" rx="2" fill="var(--bg, #0b0d14)"/>' +
-    '</svg>';
-
-  // The vault box (lock icon + 4 digits). Drawn in step 1 and again in step 6,
-  // so the opening animation happens where the user is looking.
-  function vaultInner() {
-    return '' +
-      '    <div class="a1-vault-top"><span class="a1-lock">' + LOCK_SVG + '</span>' +
-      '    <div><div class="a1-box-label">Vault PIN</div><div class="a1-small a1-vault-status"></div></div></div>' +
-      '    <div class="a1-digits mono" aria-live="polite"></div>';
-  }
-
-  function buildSkeleton() {
-    root.innerHTML = '' +
-      '<div class="a1-intro">' +
-      '  <p>RSA has protected much of the internet for decades. Its secret is one hard puzzle: <strong>split a big number N into its two prime factors</strong>. ' +
-      '  Here you will break a tiny RSA vault the way a quantum computer would, step by step.</p>' +
-      '  <div class="controls a1-intro-controls">' +
-      '    <button type="button" class="btn btn-primary" id="a1-autoplay" aria-label="Auto-play steps 2 to 6 with N = 15 and a = 7">&#9654; Auto-play the attack (N = 15, a = 7)</button>' +
-      '    <button type="button" class="btn btn-ghost" id="a1-reset" aria-label="Reset Act 1 to the start">Start over</button>' +
-      '  </div>' +
-      '  <ol class="a1-progress" id="a1-progress" aria-label="Progress through Act 1"></ol>' +
-      '</div>' +
-
-      stepCard(1, 'The lock: a toy RSA vault',
-        '<p>Pick the size of the lock. Real RSA uses an N with over 600 digits; we use tiny ones so you can see every number.</p>' +
-        '<div class="controls a1-pills" id="a1-n-pills" role="group" aria-label="Choose N"></div>' +
-        '<div class="grid-2 a1-grid">' +
-        '  <div class="a1-box">' +
-        '    <div class="a1-box-label">Public key (everyone sees this)</div>' +
-        '    <div class="a1-key mono" id="a1-pubkey"></div>' +
-        '    <p class="a1-small">Anyone can <em>lock</em> a message with (N, e). To <em>unlock</em> you need the private number d, and you can only work out d if you know the two prime factors of N.</p>' +
-        '  </div>' +
-        '  <div class="a1-box a1-vault">' + vaultInner() +
-        '    <button type="button" class="btn btn-ghost a1-small-btn" id="a1-newpin" aria-label="Make a new random PIN">New PIN</button>' +
-        '  </div>' +
-        '</div>',
-        'this is the same lock that protects bank logins and messages, only with bigger numbers.') +
-
-      stepCard(2, 'Pick a guess a and watch the pattern',
-        '<p>Pick any number a that shares no factor with N. Then compute a<sup>x</sup> mod N for x = 0, 1, 2, ... (multiply by a each time, keep the remainder after dividing by N).</p>' +
-        '<div class="controls a1-pills" id="a1-a-pills" role="group" aria-label="Choose a guess a"></div>' +
-        '<div class="chart a1-chart" id="a1-seq-chart" role="img" aria-label="Bar chart of a to the power x mod N, which repeats"></div>' +
-        '<p class="callout" id="a1-seq-text">Pick a value of a above.</p>',
-        'the repeat length r is the key that unlocks the factors (Step 5).') +
-
-      stepCard(3, 'The quantum step: find r with interference',
-        '<div class="a1-reg mono" id="a1-reg"></div>' +
-        '<p>The quantum computer prepares the x register in a <strong>superposition</strong> of every x (a weighted mix, not many separate tries), computes a<sup>x</sup> mod N into a second register, and then we measure that answer register. ' +
-        'What remains in the x register are only the x values that give that same answer, and they are <strong>evenly spaced r apart</strong>.</p>' +
-        '<p>The <strong>quantum Fourier transform (QFT)</strong> turns that spacing into a pattern. Each x acts like a wave. The waves line up (add together) only at y values near multiples of Q/r, and cancel out everywhere else. So a measurement usually lands on a spike. One measurement gives one number, never all of them.</p>' +
-        '<div class="chart a1-chart" id="a1-qft-chart" role="img" aria-label="Bar chart of measurement probabilities after the quantum Fourier transform, showing evenly spaced spikes"></div>' +
-        '<div class="controls">' +
-        '  <button type="button" class="btn btn-primary" id="a1-measure" aria-label="Run the quantum computer once and measure y">Measure</button>' +
-        '  <span class="a1-small">Each click = one run of the quantum computer. Results are random, following the chart.</span>' +
-        '</div>' +
-        '<div class="a1-history" id="a1-history" aria-live="polite"></div>',
-        'this is the only step that needs a quantum computer. It finds r in a number of steps that grows slowly with the size of N.') +
-
-      stepCard(4, 'From a spike to r',
-        '<div id="a1-cf"><p class="a1-small">Measure in step 3 first.</p></div>',
-        'one measured number plus some school maths (fractions) gives r. No guessing.') +
-
-      stepCard(5, 'Turn r into the factors',
-        '<div id="a1-fac"><p class="a1-small">Find r in step 4 first.</p></div>',
-        'once r is known, an ordinary computer finishes the job in a blink using gcd (greatest common divisor).') +
-
-      stepCard(6, 'Unlock the vault',
-        '<div id="a1-unlock"><p class="a1-small">Find the factors in step 5 first.</p></div>',
-        'with the factors, the private key d follows at once. Every message ever locked with this key can now be read.') +
-
-      stepCard(7, 'Scale it up: is real RSA in danger?',
-        '<label class="a1-slider-label" for="a1-bits">RSA key size: <strong class="mono" id="a1-bits-out"></strong></label>' +
-        '<input type="range" id="a1-bits" min="0" max="' + (KEY_BITS.length - 1) + '" step="1" aria-label="RSA key size in bits">' +
-        '<div class="a1-ticks mono" aria-hidden="true"><span>4</span><span>64</span><span>1024</span><span>4096</span></div>' +
-        '<div class="a1-bigstat"><span class="a1-bignum mono" id="a1-logical"></span><span id="a1-logical-text"></span></div>' +
-        '<div class="chart a1-chart a1-chart-short" id="a1-scale-chart" role="img" aria-label="Log scale chart comparing qubits needed with qubits available today"></div>' +
-        '<div id="a1-scale-text"></div>',
-        'data stolen today can be stored and decrypted later. That is why the world is switching to new locks now (Act 2).');
-
-    // progress dots
-    var prog = $('a1-progress');
-    for (var i = 1; i <= 7; i++) {
-      var li = document.createElement('li');
-      li.id = 'a1-prog-' + i;
-      li.innerHTML = '<a href="#a1-s' + i + '" aria-label="Go to step ' + i + '">' + i + '</a>';
-      prog.appendChild(li);
-    }
-
-    $('a1-autoplay').addEventListener('click', autoplay);
-    $('a1-reset').addEventListener('click', function () { setN(15); scrollTo(1); });
-    $('a1-newpin').addEventListener('click', function () { makePin(); renderStep1(); });
-    $('a1-measure').addEventListener('click', function () { measure(); });
-    var slider = $('a1-bits');
-    slider.value = S.bitsIndex;
-    slider.addEventListener('input', function () { S.bitsIndex = Number(slider.value); renderStep7(); });
-  }
-
-  /* ------------------------------------------------------------------ */
-  /* Actions (change state, then re-render what depends on it)           */
-  /* ------------------------------------------------------------------ */
-
-  // Make a random 4-digit PIN. Digits 2..9 (0 and 1 encrypt to themselves,
-  // which would look like a leak); we also prefer digits whose ciphertext
-  // differs from the digit, so the lock visibly scrambles them.
+  // A random 4-digit PIN from digits whose ciphertext differs from the digit
+  // (0, 1 and some others encrypt to themselves, which would look like a leak).
   function makePin() {
-    var e = S.keys.e, N = S.N;
-    var nice = [];
-    for (var m = 2; m <= 9; m++) if (Shor.modPow(m, e, N) !== m) nice.push(m);
+    const { e } = S.keys, N = S.N;
+    let nice = [];
+    for (let m = 2; m <= 9; m++) if (Shor.modPow(m, e, N) !== m) nice.push(m);
     if (nice.length < 2) nice = [2, 3, 4, 5, 6, 7, 8, 9];
-    // shuffle, then take 4 (distinct digits when there are enough of them)
-    var pool = nice.slice().sort(function () { return Math.random() - 0.5; });
-    S.pin = [0, 1, 2, 3].map(function (i) { return pool.length >= 4 ? pool[i] : pool[Math.floor(Math.random() * pool.length)]; });
+    const pool = nice.slice().sort(() => Math.random() - 0.5);
+    S.pin = [0, 1, 2, 3].map((i) => (pool.length >= 4 ? pool[i] : pool[Math.floor(Math.random() * pool.length)]));
     S.cipher = Shor.rsaEncrypt(S.pin, e, N);
-    S.opened = false;
   }
 
   function setN(N) {
     S.N = N;
     S.keys = Shor.rsaKeys(MODULI[N][0], MODULI[N][1]);
     makePin();
-    S.a = null; S.r = null;
-    clearFromStep3();
-    renderStep1();
-    renderStep2();
-    renderStep3();
-    refreshLocks();
+    setA(DEFAULT_A[N], true);
+    renderBaseSeg();
+    renderTexts();
+    if (cv) { if (A.scene === 'seq') drawIn(); cv.drawNow(); }
   }
 
-  function setA(a) {
+  // Changing a resets everything downstream of it.
+  function setA(a, quiet) {
+    if (Shor.gcd(a, S.N) !== 1) a = DEFAULT_A[S.N]; // a must share no factor with N
     S.a = a;
     S.r = Shor.period(a, S.N);
-    clearFromStep3();
     S.qft = Shor.qftProbs(a, S.N);
-    renderStep2();
-    renderStep3();
-    refreshLocks();
+    S.wavePos = 0; S.waveY = 0;
+    resetMeasure();
+    if (dom.ySlider) { dom.ySlider.max = String(S.qft.Q - 1); dom.ySlider.value = '0'; }
+    if (bars) updateBars(A.scene === 'measure');
+    if (!quiet) {
+      if (dom.baseSeg) dom.baseSeg.set(a, true);
+      renderTexts();
+      if (A.scene === 'seq') drawIn();
+      cv.drawNow();
+    }
   }
 
-  function clearFromStep3() {
-    S.qft = null; S.history = []; S.y = null; S.pf = null; S.fac = null; S.opened = false;
-    renderStep4(); renderStep5(); renderStep6();
+  function resetMeasure() {
+    S.history = []; S.y = null; S.pf = null; S.fac = null; S.opened = false;
+    A.openT = 0; A.flipT = 0; A.drop = null;
   }
 
-  // One run of the quantum computer. forceY lets auto-play pick a result.
-  function measure(forceY) {
-    if (!S.qft) return;
-    var y = (forceY !== undefined) ? forceY : Shor.sampleMeasurement(S.qft.probs);
-    var pf = Shor.periodFromPeak(y, S.N, S.a, S.qft.Q);
-    S.history.unshift({ y: y, r: pf.r });
-    if (S.history.length > 10) S.history.pop();
-    selectMeasurement(y);
-    return pf;
-  }
-
-  // Use a measured y (latest, or one picked from the history) for step 4.
-  function selectMeasurement(y) {
+  // Record one measured y and everything that follows from it.
+  function record(y) {
     S.y = y;
+    S.history.unshift(y);
+    if (S.history.length > 8) S.history.length = 8;
     S.pf = Shor.periodFromPeak(y, S.N, S.a, S.qft.Q);
     S.fac = S.pf.r ? Shor.factors(S.a, S.N, S.pf.r) : null;
-    S.opened = false;
-    renderStep3();
-    renderStep4();
-    renderStep5();
-    renderStep6();
-    refreshLocks();
+    S.opened = false; A.openT = 0; A.flipT = 0;
+  }
+
+  // The default "good" reading: the most likely nonzero y whose fraction gives the right r.
+  // Ties (equal spikes) go to the one nearest the middle, e.g. y = 128 for N = 15, a = 7.
+  function defaultSpike() {
+    const { probs, Q } = S.qft;
+    const ys = [];
+    for (let y = 1; y < Q; y++) ys.push(y);
+    ys.sort((u, v) => (probs[v] - probs[u]) || (Math.abs(u - Q / 2) - Math.abs(v - Q / 2)));
+    for (const y of ys) {
+      if (probs[y] < 1e-6) break;
+      const pf = Shor.periodFromPeak(y, S.N, S.a, Q);
+      if (pf.r === S.r) return y;
+    }
+    return ys[0];
+  }
+
+  // Never leave a step blank: if nothing useful has been measured, record the default spike.
+  function ensureMeasured(needR) {
+    if (S.y != null && (!needR || (S.pf && S.pf.r))) return false;
+    record(defaultSpike());
+    updateBars(false);
+    renderTexts();
+    return true;
+  }
+
+  // Bases a whose period gives the factors (used as a fallback choice).
+  function workingBases(N) {
+    return Shor.goodBases(N).filter((b) => Shor.factors(b, N, Shor.period(b, N)).ok);
   }
 
   /* ------------------------------------------------------------------ */
-  /* Step renderers                                                      */
+  /* Actions                                                             */
   /* ------------------------------------------------------------------ */
 
-  function renderStep1() {
-    renderPills($('a1-n-pills'), {
-      values: [15, 21, 35], current: S.N,
-      label: function (v) { return 'N = ' + v; },
-      aria: function (v) { return 'Use the lock N = ' + v; },
-      onPick: setN
-    });
-    $('a1-pubkey').innerHTML = 'N = <strong>' + S.N + '</strong><br>e = <strong>' + S.keys.e + '</strong>';
-    renderVault();
-  }
-
-  // Draw the PIN digits (encrypted, or decrypted if the vault is open).
-  function renderVault(decrypted) {
-    var vaults = root.querySelectorAll('.a1-vault');
-    Array.prototype.forEach.call(vaults, function (v) {
-      var box = v.querySelector('.a1-digits');
-      box.innerHTML = '';
-      S.cipher.forEach(function (c, i) {
-        var d = document.createElement('span');
-        d.className = 'a1-digit' + (decrypted ? ' revealed' : '');
-        d.innerHTML = '<span class="a1-digit-val">' + (decrypted ? decrypted[i] : c) + '</span>';
-        box.appendChild(d);
-      });
-      v.classList.toggle('open', !!decrypted);
-      v.querySelector('.a1-lock').classList.toggle('open', !!decrypted);
-      v.querySelector('.a1-vault-status').innerHTML = decrypted
-        ? '<span class="ok-text">Open!</span> Each digit c became c<sup>d</sup> mod N.'
-        : 'Locked. Each digit m became m<sup>e</sup> mod N.';
-    });
-  }
-
-  function renderStep2() {
-    var t = theme();
-    renderPills($('a1-a-pills'), {
-      values: Shor.goodBases(S.N), current: S.a,
-      label: function (v) { return 'a = ' + v; },
-      aria: function (v) { return 'Use the guess a = ' + v; },
-      onPick: setA
-    });
-    if (!S.a) {
-      $('a1-seq-text').innerHTML = 'Pick a value of a above. Any of these works as a first try.';
-      plot('a1-seq-chart', [], baseLayout({
-        xaxis: { title: { text: 'x' } }, yaxis: { title: { text: 'a^x mod N' }, range: [0, S.N] },
-        annotations: [{ text: 'Pick a to draw the pattern', showarrow: false, xref: 'paper', yref: 'paper', x: 0.5, y: 0.5, font: { color: t.muted } }]
-      }));
-      return;
-    }
-    var r = S.r;
-    var count = Math.max(3 * r + 2, 12);
-    var seq = Shor.sequence(S.a, S.N, count);
-    var xs = seq.map(function (_, i) { return i; });
-
-    // Shade every block of length r, alternating, and draw a line at each multiple of r.
-    var shapes = [], annotations = [];
-    for (var k = 0; k * r < count; k++) {
-      shapes.push({ type: 'rect', xref: 'x', yref: 'paper', x0: k * r - 0.5, x1: Math.min((k + 1) * r, count) - 0.5, y0: 0, y1: 1,
-        fillcolor: alpha(t.accent, k % 2 ? 0.05 : 0.14), line: { width: 0 }, layer: 'below' });
-      if (k > 0) {
-        shapes.push({ type: 'line', xref: 'x', yref: 'paper', x0: k * r - 0.5, x1: k * r - 0.5, y0: 0, y1: 1, line: { color: t.accent, width: 1.5, dash: 'dot' } });
-        annotations.push({ x: k * r - 0.5, y: 1, xref: 'x', yref: 'paper', yanchor: 'bottom', showarrow: false,
-          text: (k === 1 ? 'r' : k + 'r') + ' = ' + k * r, font: { color: t.accent, size: 12 } });
-      }
-    }
-    plot('a1-seq-chart', [{
-      type: 'bar', x: xs, y: seq,
-      marker: { color: seq.map(function (v) { return v === 1 ? t.ok : t.accent; }) },
-      text: seq.map(String), textposition: 'outside', cliponaxis: false,
-      hovertemplate: 'x = %{x}<br>' + S.a + '^%{x} mod ' + S.N + ' = %{y}<extra></extra>'
-    }], baseLayout({
-      shapes: shapes, annotations: annotations, margin: { t: 34 },
-      xaxis: { title: { text: 'x (the power)' }, dtick: count > 24 ? 2 : 1 },
-      yaxis: { title: { text: S.a + '^x mod ' + S.N }, range: [0, S.N * 1.15] }
-    }));
-    var first = seq.slice(0, r).join(', ');
-    $('a1-seq-text').innerHTML = 'The values go <span class="mono">' + first + '</span>, then start again. ' +
-      'This pattern repeats every <strong>r = ' + r + '</strong> steps (green bars are where it hits 1). ' +
-      'Here we can just look, because N is tiny. For a 2048-bit N the pattern is far too long to list, so finding r is the hard part for a normal computer.';
-  }
-
-  function renderStep3() {
-    var t = theme();
-    var reg = Shor.registerSize(S.N);
-    $('a1-reg').innerHTML = 'Counting register: <strong>t = ' + reg.t + ' qubits</strong>, so it can hold a superposition of Q = 2^' + reg.t + ' = <strong>' + fmt(reg.Q) + '</strong> values of x ' +
-      '<span class="a1-small">(we pick Q at least N<sup>2</sup> = ' + fmt(S.N * S.N) + ' so the spikes come out sharp).</span>';
-
-    if (!S.qft) {
-      plot('a1-qft-chart', [], baseLayout({
-        xaxis: { title: { text: 'measured value y' } }, yaxis: { title: { text: 'probability' } },
-        annotations: [{ text: 'Pick a in step 2 first', showarrow: false, xref: 'paper', yref: 'paper', x: 0.5, y: 0.5, font: { color: t.muted } }]
-      }));
-      $('a1-history').innerHTML = '';
-      $('a1-measure').disabled = true;
-      return;
-    }
-    $('a1-measure').disabled = false;
-    var q = S.qft, ys = q.probs.map(function (_, i) { return i; });
-    var spacing = q.Q / q.r;
-
-    // faint guide lines at every multiple of Q/r
-    var shapes = [];
-    for (var k = 0; k < q.r; k++) {
-      shapes.push({ type: 'line', xref: 'x', yref: 'paper', x0: k * spacing, x1: k * spacing, y0: 0, y1: 1, line: { color: alpha(t.muted, 0.45), width: 1, dash: 'dot' } });
-    }
-    var annotations = [{ xref: 'paper', yref: 'paper', x: 1, y: 1.02, xanchor: 'right', yanchor: 'bottom', showarrow: false,
-      text: 'dotted lines: multiples of Q/r = ' + fmt(q.Q) + '/' + q.r + ' = ' + (Math.round(spacing * 100) / 100), font: { size: 11, color: t.muted } }];
-    if (S.y !== null) {
-      shapes.push({ type: 'line', xref: 'x', yref: 'paper', x0: S.y, x1: S.y, y0: 0, y1: 1, line: { color: t.warn, width: 3 } });
-      annotations.push({ x: S.y, y: Math.max.apply(null, q.probs), xref: 'x', yref: 'y', text: 'you measured y = ' + S.y,
-        showarrow: true, arrowcolor: t.warn, ax: S.y > q.Q * 0.7 ? -60 : 60, ay: -24, font: { color: t.warn }, bgcolor: 'rgba(0,0,0,0.55)' });
-    }
-    plot('a1-qft-chart', [{
-      type: 'bar', x: ys, y: q.probs, marker: { color: t.accent }, width: Math.max(1, q.Q / 256),
-      hovertemplate: 'y = %{x}<br>P = %{y:.4f}<extra></extra>'
-    }], baseLayout({
-      shapes: shapes, annotations: annotations, bargap: 0, margin: { t: 34 },
-      xaxis: { title: { text: 'measured value y (0 to Q - 1)' }, range: [-q.Q * 0.01, q.Q * 1.01] },
-      yaxis: { title: { text: 'probability' } }
-    }));
-
-    // measurement history pills (click one to reuse it in step 4)
-    var h = $('a1-history');
-    if (!S.history.length) { h.innerHTML = '<span class="a1-small">No measurements yet.</span>'; return; }
-    h.innerHTML = '<span class="a1-small">Your runs (newest first, click one to use it):</span> ';
-    S.history.forEach(function (m) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'pill a1-pill a1-hist ' + (m.r ? 'good' : 'bad') + (m.y === S.y ? ' active' : '');
-      b.textContent = 'y = ' + m.y;
-      b.setAttribute('aria-label', 'Use measurement y = ' + m.y + (m.r ? ', which gives r = ' + m.r : ', which gives no r'));
-      b.addEventListener('click', function () { selectMeasurement(m.y); });
-      h.appendChild(b);
-    });
-  }
-
-  function renderStep4() {
-    var box = $('a1-cf');
-    if (!box) return;
-    if (S.y === null || !S.pf) { box.innerHTML = '<p class="a1-small">Press <strong>Measure</strong> in step 3 first.</p>'; return; }
-    var Q = S.qft.Q, pf = S.pf;
-    var html = '<p>You measured <strong class="mono">y = ' + S.y + '</strong>. The spikes sit near multiples of Q/r, so ' +
-      '<span class="mono">y / Q = ' + S.y + ' / ' + fmt(Q) + ' &asymp; ' + (S.y / Q).toFixed(4) + '</span> should be close to a simple fraction s / r.</p>';
-    if (S.y === 0) {
-      html += '<p class="callout"><span class="bad-text">' + pf.reason + '</span> The spike at 0 is the s = 0 case: 0 / r tells us nothing about r. ' +
-        'This happens about 1 time in r. Press <strong>Measure</strong> again.</p>';
-      box.innerHTML = html; return;
-    }
-    html += '<p>Continued fractions find the best simple fractions close to y / Q, using only denominators smaller than N. ' +
-      'Terms: <span class="mono">[' + pf.terms.join('; ') + ']</span>. We test each denominator q: is a<sup>q</sup> mod N = 1?</p>';
-    html += '<div class="a1-table-wrap"><table class="a1-table"><thead><tr><th scope="col">Fraction p/q</th><th scope="col">Value</th><th scope="col">a<sup>q</sup> mod N</th><th scope="col">Result</th></tr></thead><tbody>';
-    pf.steps.forEach(function (s) {
-      var val = Shor.modPow(S.a, s.q, S.N);
-      var res;
-      if (s.works === s.q) res = '<span class="ok-text">&#10003; works: r = ' + s.q + '</span>';
-      else if (s.works) res = '<span class="ok-text">&#10003; q itself fails, but its small multiple ' + s.works + ' works</span>';
-      else res = '<span class="bad-text">&#10007; no</span>';
-      html += '<tr><td class="mono">' + s.p + '/' + s.q + '</td><td class="mono">' + (s.p / s.q).toFixed(4) + '</td>' +
-        '<td class="mono">' + S.a + '<sup>' + s.q + '</sup> mod ' + S.N + ' = ' + val + '</td><td>' + res + '</td></tr>';
-    });
-    html += '</tbody></table></div>';
-    if (pf.r) {
-      html += '<p class="callout"><span class="ok-text">Found r = ' + pf.r + '.</span> Check: ' + S.a + '<sup>' + pf.r + '</sup> mod ' + S.N + ' = ' +
-        Shor.modPow(S.a, pf.r, S.N) + '. The quantum computer found the repeat length without listing the pattern.</p>';
-    } else {
-      html += '<p class="callout"><span class="bad-text">' + (pf.reason || 'No r this time.') + '</span> Unlucky runs happen; that is normal. Press <strong>Measure</strong> again.</p>';
-    }
-    box.innerHTML = html;
-  }
-
-  function renderStep5() {
-    var box = $('a1-fac');
-    if (!box) return;
-    if (!S.pf || !S.pf.r) { box.innerHTML = '<p class="a1-small">Find r in step 4 first.</p>'; return; }
-    var a = S.a, N = S.N, r = S.pf.r, fac = S.fac;
-    var html = '<p>Since a<sup>r</sup> mod N = 1, the number a<sup>r</sup> - 1 = (a<sup>r/2</sup> - 1)(a<sup>r/2</sup> + 1) is a multiple of N. ' +
-      'So each bracket probably shares a factor with N, and gcd finds it fast.</p>';
-    if (r % 2 !== 0) {
-      html += '<div class="a1-math mono">r = ' + r + ' is odd, so r/2 is not a whole number.</div>';
-    } else {
-      var half = Shor.modPow(a, r / 2, N);
-      html += '<div class="a1-math mono">' +
-        a + '<sup>r/2</sup> mod ' + N + ' = ' + a + '<sup>' + (r / 2) + '</sup> mod ' + N + ' = <strong>' + half + '</strong><br>';
-      if (half === N - 1) {
-        html += half + ' = ' + N + ' - 1, which is -1 mod N, so both gcds give only 1 or N.';
-      } else {
-        html += 'gcd(' + half + ' - 1, ' + N + ') = gcd(' + (half - 1) + ', ' + N + ') = <strong>' + Shor.gcd(half - 1, N) + '</strong><br>' +
-          'gcd(' + half + ' + 1, ' + N + ') = gcd(' + (half + 1) + ', ' + N + ') = <strong>' + Shor.gcd(half + 1, N) + '</strong>';
-      }
-      html += '</div>';
-    }
-    if (fac && fac.ok) {
-      html += '<p class="callout a1-win"><span class="ok-text">Cracked:</span> <span class="mono a1-big">' + N + ' = ' + fac.p + ' &times; ' + fac.q + '</span></p>';
-    } else {
-      // Real Shor behaviour: some a fail. Suggest bases that do work for this N.
-      var good = Shor.goodBases(N).filter(function (b) {
-        if (b === a) return false;
-        var f = Shor.factors(b, N, Shor.period(b, N));
-        return f.ok;
-      }).slice(0, 6);
-      html += '<p class="callout"><span class="bad-text">No luck with a = ' + a + '.</span> ' + ((fac && fac.reason) || 'r is odd. Pick another a.') +
-        ' This is normal in Shor\'s algorithm: a random a works at least half the time, so you just try another.</p>' +
-        '<div class="controls" id="a1-retry"><span class="a1-small">Try:</span></div>';
-      box.innerHTML = html;
-      var retry = $('a1-retry');
-      good.forEach(function (b) {
-        var btn = document.createElement('button');
-        btn.type = 'button'; btn.className = 'pill a1-pill';
-        btn.textContent = 'a = ' + b;
-        btn.setAttribute('aria-label', 'Go back and try a = ' + b);
-        btn.addEventListener('click', function () { setA(b); scrollTo(2); });
-        retry.appendChild(btn);
-      });
-      return;
-    }
-    box.innerHTML = html;
-  }
-
-  function renderStep6() {
-    var box = $('a1-unlock');
-    if (!box) return;
-    if (!S.fac || !S.fac.ok) {
-      box.innerHTML = '<p class="a1-small">Find the factors in step 5 first.</p>';
-      if (S.cipher.length) renderVault();
-      return;
-    }
-    var p = S.fac.p, q = S.fac.q;
-    var k = Shor.rsaKeys(p, q);
-    // The attacker knows e from the public key; rsaKeys picks e the same way, so check it matches.
-    var d = (k.e === S.keys.e) ? k.d : Shor.modInverse(S.keys.e, k.phi);
-    var html = '<div class="a1-math mono">' +
-      '&phi; = (p - 1)(q - 1) = (' + p + ' - 1)(' + q + ' - 1) = <strong>' + k.phi + '</strong><br>' +
-      'd = the number with e &times; d mod &phi; = 1 &rarr; d = <strong>' + d + '</strong>' +
-      '<span class="a1-small"> (check: ' + S.keys.e + ' &times; ' + d + ' mod ' + k.phi + ' = ' + ((S.keys.e * d) % k.phi) + ')</span>' +
-      '</div>';
-    if (d === S.keys.e) html += '<p class="a1-small">With numbers this tiny, d happens to equal e. In real RSA, d is a huge number nobody could guess.</p>';
-    html += '<div class="controls"><button type="button" class="btn btn-primary" id="a1-open" aria-label="Decrypt the PIN with d and open the vault">' +
-      (S.opened ? 'Vault is open' : '&#128275; Open the vault') + '</button></div>' +
-      '<div class="a1-box a1-vault a1-vault-6">' + vaultInner() + '</div>' +
-      '<div id="a1-open-result" aria-live="polite"></div>';
-    box.innerHTML = html;
-    var btn = $('a1-open');
-    btn.disabled = S.opened;
-    btn.addEventListener('click', function () { openVault(d); });
-    if (S.opened) { renderVault(Shor.rsaDecrypt(S.cipher, d, S.N)); showOpenResult(d); }
-    else renderVault();
-  }
-
-  // Decrypt digit by digit with a short stagger, then show the result.
-  function openVault(d) {
-    if (S.opened) return;
-    S.opened = true;
-    var cipherRef = S.cipher; // if the user changes N mid-animation, stop
-    var plain = Shor.rsaDecrypt(S.cipher, d, S.N);
-    $('a1-open').disabled = true;
-    $('a1-open').textContent = 'Vault is open';
-    Array.prototype.forEach.call(root.querySelectorAll('.a1-vault, .a1-lock'), function (el) { el.classList.add('open'); });
-    // animate the digits in every vault box (step 1 and step 6)
-    var vaults = root.querySelectorAll('.a1-vault');
-    plain.forEach(function (m, i) {
-      setTimeout(function () {
-        if (S.cipher !== cipherRef || !S.opened) return;
-        Array.prototype.forEach.call(vaults, function (v) {
-          var el = v.querySelectorAll('.a1-digit')[i];
-          if (!el) return;
-          el.classList.add('flip');
-          setTimeout(function () { el.querySelector('.a1-digit-val').textContent = m; el.classList.add('revealed'); }, 220);
-        });
-        if (i === plain.length - 1) setTimeout(function () {
-          if (S.cipher !== cipherRef || !S.opened) return;
-          renderVault(plain); showOpenResult(d); refreshLocks();
-        }, 600);
-      }, 350 + i * 350);
-    });
-  }
-
-  function showOpenResult(d) {
-    var plain = Shor.rsaDecrypt(S.cipher, d, S.N);
-    var same = plain.join('') === S.pin.join('');
-    var out = $('a1-open-result');
-    if (!out) return;
-    out.innerHTML = '<p class="callout a1-win">' +
-      '<span class="mono">' + S.cipher.join(' ') + '</span> &rarr; each c<sup>' + d + '</sup> mod ' + S.N + ' &rarr; ' +
-      '<strong class="mono a1-big">' + plain.join(' ') + '</strong><br>' +
-      (same ? '<span class="ok-text">The PIN is ' + plain.join('') + '. Vault opened without ever being told the secret.</span>'
-            : '<span class="bad-text">Decryption did not match.</span>') + '</p>';
-  }
-
-  function renderStep7() {
-    var t = theme();
-    var bits = KEY_BITS[S.bitsIndex];
-    var res = Shor.qubitsForRSA(bits);
-    $('a1-bits-out').textContent = fmt(bits) + ' bits';
-    $('a1-bits').setAttribute('aria-valuetext', fmt(bits) + ' bits');
-    $('a1-logical').textContent = fmt(res.logical);
-    $('a1-logical-text').innerHTML = ' perfect (logical) qubits to run Shor on a ' + fmt(bits) + '-bit key <span class="a1-small">(2n + 3 = 2 &times; ' + bits + ' + 3, Beauregard\'s circuit)</span>';
-
-    // Log-scale comparison. Logical qubits are error-free; real hardware has
-    // noisy physical qubits, and error correction needs many per logical one.
-    var narrow = root.clientWidth > 0 && root.clientWidth < 560;
-    var labels = narrow
-      ? ['This key (logical)', 'Today (noisy)', 'RSA-2048, 2025', 'RSA-2048, 2019']
-      : ['Logical qubits, this key', 'Largest machines today (noisy, about)', 'RSA-2048 estimate, 2025 (noisy)', 'RSA-2048 estimate, 2019 (noisy)'];
-    var vals = [res.logical, 1000, 1e6, 2e7];
-    var shown = ['' + fmt(res.logical), '~1,000', '< 1 million', '~20 million'];
-    plot('a1-scale-chart', [{
-      type: 'bar', orientation: 'h', y: labels, x: vals, text: shown, textposition: 'outside', cliponaxis: false,
-      marker: { color: [t.accent, t.muted, t.warn, t.danger] },
-      hovertemplate: '%{y}: %{text}<extra></extra>'
-    }], baseLayout({
-      margin: { l: narrow ? 120 : 230, r: 80, t: 10, b: 40 },
-      xaxis: { type: 'log', title: { text: 'qubits (log scale: each grid step is 10x)' }, range: [0, 8.2] },
-      yaxis: { autorange: 'reversed', automargin: true }
-    }));
-
-    $('a1-scale-text').innerHTML = '' +
-      '<p>Real qubits are noisy, so each perfect qubit must be built from many physical ones (error correction). Published estimates for breaking <strong>RSA-2048</strong> were about ' +
-      '<strong>20 million</strong> noisy qubits (Gidney and Ekera, 2019) and <strong>under one million</strong> (Gidney, 2025). ' +
-      'Today\'s largest machines have on the order of a thousand qubits.</p>' +
-      '<p>A normal computer\'s best method (the number field sieve) slows down far faster as keys grow than Shor\'s algorithm does, which is why RSA-2048 is safe from today\'s computers.</p>' +
-      '<p class="callout"><strong>So RSA-2048 is not broken yet.</strong> But attackers can <strong>harvest now, decrypt later</strong>: record encrypted traffic today and unlock it once a big enough quantum computer exists. ' +
-      'Secrets that must stay secret for years are already at risk. <a href="#act2-root">Act 2 shows the new lock that resists this.</a></p>';
-  }
-
-  /* ------------------------------------------------------------------ */
-  /* Locks, progress and auto-play                                       */
-  /* ------------------------------------------------------------------ */
-
-  function refreshLocks() {
-    // done[n] = step n is finished; step n+1 unlocks when step n is done.
-    var done = {
-      1: !!S.N,
-      2: !!S.a,
-      3: S.history.length > 0,
-      4: !!(S.pf && S.pf.r),
-      5: !!(S.fac && S.fac.ok),
-      6: S.opened,
-      7: false
-    };
-    for (var n = 1; n <= 7; n++) {
-      var card = $('a1-s' + n);
-      var unlocked = n === 1 || n === 7 || done[n - 1];
-      card.classList.toggle('locked', !unlocked);
-      card.classList.toggle('done', !!done[n]);
-      card.setAttribute('aria-disabled', unlocked ? 'false' : 'true');
-      var li = $('a1-prog-' + n);
-      li.className = done[n] ? 'done' : (unlocked ? 'open' : '');
-    }
-  }
-
-  function scrollTo(n) {
-    var card = $('a1-s' + n);
-    if (card && card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  // Runs steps 2-6 with N = 15, a = 7 so a judge can see the whole attack quickly.
-  function autoplay() {
-    if (S.autoplaying) return;
-    S.autoplaying = true;
-    var btn = $('a1-autoplay');
-    btn.disabled = true;
-    btn.textContent = 'Playing...';
-    var finish = function () { S.autoplaying = false; btn.disabled = false; btn.innerHTML = '&#9654; Auto-play the attack (N = 15, a = 7)'; };
-    Promise.resolve()
-      .then(function () { setN(15); scrollTo(1); return sleep(1400); })
-      .then(function () { setA(7); scrollTo(2); return sleep(2200); })
-      .then(function () { scrollTo(3); return sleep(1200); })
-      .then(function measureLoop() {
-        // Real random measurements; after a few unlucky tries pick a spike so the demo always ends.
-        var tries = 0;
-        function once() {
-          tries++;
-          var pf = tries < 4 ? measure() : measure(S.qft.peaks[1]);
-          if (pf && pf.r) return sleep(1800);
-          return sleep(900).then(once);
-        }
-        return once();
+  // Measure once: sample y (or use the y given), drop a dot onto its bar, mark it.
+  function measure(given) {
+    const y = Number.isInteger(given) ? given : Shor.sampleMeasurement(S.qft.probs);
+    record(y);
+    renderTexts();
+    if (UI.reduced) { A.drop = null; updateBars(false); cv.drawNow(); return Promise.resolve(y); }
+    const drop = { y, t: 0 };
+    A.drop = drop;
+    const set = (v) => { drop.t = v; if (A.drop === drop) cv.drawNow(); };
+    return UI.tween({ ms: 650, ease: (t) => t * t, update: (t) => set(t) })
+      .then(() => {
+        updateBars(false);
+        // a short ripple after landing
+        return UI.tween({ ms: 420, ease: UI.ease.out, update: (t) => set(1 + t) });
       })
-      .then(function () { scrollTo(4); return sleep(2400); })
-      .then(function () { scrollTo(5); return sleep(2400); })
-      .then(function () { scrollTo(6); return sleep(1200); })
-      .then(function () { var b = $('a1-open'); if (b && !S.opened) b.click(); return sleep(2600); })
-      .then(finish, function (err) { finish(); if (window.console) console.error(err); });
+      .then(() => { if (A.drop === drop) A.drop = null; cv.drawNow(); return y; });
+  }
+
+  // Open the lock: shackle lifts and swings, then the PIN digits flip.
+  function openLock() {
+    if (!S.fac || !S.fac.ok || S.opened) return Promise.resolve(false);
+    S.opened = true;
+    renderTexts();
+    return UI.tween({ ms: 900, ease: UI.ease.inOut, update: (t) => { A.openT = t; cv.drawNow(); } })
+      .then(() => UI.tween({ ms: 1100, ease: UI.ease.linear, update: (t) => { A.flipT = t; cv.drawNow(); } }))
+      .then(() => true);
+  }
+
+  // Sweep y for the interference scene (slow near the spikes, fast between them).
+  function setPlaying(on) {
+    S.playing = on && !UI.reduced;
+    if (dom.playBtn) dom.playBtn.textContent = S.playing ? 'Pause' : (UI.reduced ? 'Next spike' : 'Play the sweep');
+    if (S.playing && A.scene === 'waves') loop.start(); else loop.stop();
+  }
+
+  let lastNow = 0;
+  function waveFrame(now) {
+    const dt = lastNow ? Math.min(0.05, (now - lastNow) / 1000) : 0;
+    lastNow = now;
+    const { Q, r } = S.qft;
+    const gap = Q / r;
+    const d = Math.abs(S.wavePos - Math.round(S.wavePos / gap) * gap); // distance to nearest spike
+    const v = 1.1 + (gap * 0.9 - 1.1) * Math.min(1, Math.pow(d / 3.5, 2)); // units per second
+    S.wavePos = (S.wavePos + v * dt) % Q;
+    S.waveY = Math.round(S.wavePos) % Q;
+    if (dom.ySlider) dom.ySlider.value = String(S.waveY);
+    cv.drawNow();
+  }
+  // The y the arrows are drawn at: sits on whole numbers, moves quickly between them.
+  function waveDrawY() {
+    if (!S.playing) return S.waveY;
+    const f = S.wavePos - Math.floor(S.wavePos);
+    return Math.floor(S.wavePos) + UI.ease.inOut(f);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Scenes                                                              */
+  /* ------------------------------------------------------------------ */
+
+  // Run a tween under a key; starting a new one with the same key silences the old one
+  // (so quick scrolling never leaves two tweens fighting over one value).
+  const toks = {};
+  function run(key, ms, ease, fn) {
+    const tok = (toks[key] = (toks[key] || 0) + 1);
+    return UI.tween({ ms, ease, update: (t) => { if (toks[key] === tok) { fn(t); cv.drawNow(); } } })
+      .then(() => toks[key] === tok);
+  }
+
+  function setScene(name) {
+    if (name === A.scene && A.from === null) { enterScene(name); return; }
+    if (name === A.scene) return;
+    // Only ever two scenes: the one on screen fades out, then the new one fades in.
+    // Mid-fade scene changes keep whichever scene is more visible as the outgoing one.
+    A.from = A.from && fadeMix() < 0.5 ? A.from : A.scene;
+    A.scene = name; A.mix = 0; A.mixStart = now();
+    if (UI.reduced) { A.from = null; A.mix = 1; }
+    enterScene(name);
+    run('mix', FADE_MS, UI.ease.linear, (t) => { A.mix = t; })
+      .then((mine) => { if (mine && A.scene === name) { A.from = null; A.mix = 1; cv.drawNow(); } });
+  }
+
+  const now = () => (window.performance && performance.now ? performance.now() : Date.now());
+  // Fade progress from the clock, so a stalled tween can never leave the old scene on screen.
+  function fadeMix() {
+    if (!A.from) return 1;
+    const m = Math.max(A.mix, clamp((now() - A.mixStart) / FADE_MS, 0, 1));
+    if (m >= 1) { A.from = null; A.mix = 1; }
+    return m;
+  }
+
+  function enterScene(name) {
+    barsEl.classList.toggle('is-on', name === 'measure');
+    stageEl.classList.toggle('is-bars', name === 'measure');
+    capEl.innerHTML = caption(name);
+    if (name === 'measure') {
+      updateBars(true, true);
+      if (S.y == null && !busy) measure(defaultSpike());
+    }
+    if (name === 'fraction' && !busy) ensureMeasured(false);
+    if (name === 'open' && !busy) ensureMeasured(true);
+    if (name === 'seq') drawIn();
+    if (name === 'waves') {
+      if (!wavesStarted) { wavesStarted = true; setPlaying(true); }
+      else if (S.playing) loop.start();
+    } else loop.stop();
+    if (name === 'fraction') { A.fracT = 0; run('frac', 1400, UI.ease.linear, (t) => { A.fracT = t; }); }
+    if (name === 'open') { A.gcdT = 0; run('gcd', 900, UI.ease.out, (t) => { A.gcdT = t; }); }
+    if (name === 'scale') tweenLogical();
+  }
+
+  function caption(name) {
+    const { Q } = S.qft;
+    const L = (a, b) => '<span>' + a + '</span><span>' + (b || '') + '</span>';
+    switch (name) {
+      case 'lock': return L('Toy lock. Real keys are hundreds of digits long.');
+      case 'seq': return L('<span class="num">' + S.a + '<sup>x</sup> mod ' + S.N + '</span>', 'repeats every <span class="num">' + S.r + '</span>');
+      case 'waves': return L('One arrow per input with the same output');
+      case 'measure': return L('Tap or hover a bar', '<span class="num">' + Q + '</span> possible readings');
+      case 'fraction': return L('Closest simple fractions (continued fractions)');
+      case 'open': return L('gcd checks are fast, even for huge numbers');
+      case 'scale': return L('Log scale: each gridline is 100× the last');
+      default: return '';
+    }
+  }
+
+  // Draw the scenes: cross-fade the previous scene out and the new one in.
+  let LA = 1; // layer alpha, so scenes can fade parts relative to the layer
+  function drawStage(ctx, w, h) {
+    if (!S.qft) return;
+    const layer = (name, a, dy) => {
+      if (a <= 0.001) return;
+      ctx.save();
+      LA = a; ctx.globalAlpha = a; ctx.translate(0, dy);
+      SCENES[name](ctx, w, h);
+      ctx.restore();
+    };
+    const m = fadeMix();
+    // first half: old scene fades out; second half: new scene fades in. Never both at once.
+    if (A.from && m < 0.5) layer(A.from, 1 - 2 * m, -8 * m);
+    else layer(A.scene, A.from ? 2 * m - 1 : 1, A.from ? 8 * (1 - m) : 0);
+    LA = 1;
+  }
+
+  /* ---------- the padlock (shared by "lock" and "open") ---------- */
+  // Draws a padlock with its body top-left anchored so the whole lock
+  // (shackle + body) starts at `top`. Returns the y of the body's bottom.
+  function drawLock(ctx, cx, top, s, openT, label) {
+    const bodyW = s, bodyH = s * 0.74, shW = s * 0.6, th = s * 0.105, shH = s * 0.5;
+    const bodyTop = top + shH + th / 2;
+    const bodyX = cx - bodyW / 2;
+
+    // soft floor shadow
+    const sh = ctx.createRadialGradient(cx, bodyTop + bodyH + 6, 2, cx, bodyTop + bodyH + 6, bodyW * 0.6);
+    sh.addColorStop(0, 'rgba(17,19,24,0.16)'); sh.addColorStop(1, 'rgba(17,19,24,0)');
+    ctx.fillStyle = sh;
+    ctx.beginPath(); ctx.ellipse(cx, bodyTop + bodyH + 6, bodyW * 0.6, 10, 0, 0, Math.PI * 2); ctx.fill();
+
+    // shackle: lifts, then swings about the right leg
+    const lift = s * 0.2 * UI.ease.out(clamp(openT / 0.55, 0, 1));
+    const rot = 0.5 * UI.ease.inOut(clamp((openT - 0.4) / 0.6, 0, 1));
+    const px = cx + shW / 2, py = bodyTop + th - lift;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(rot);
+    const arcY = -th - shH + shW / 2 + th / 2;           // centre of the arc, relative to pivot
+    const g = ctx.createLinearGradient(-shW - th, 0, th, 0);
+    g.addColorStop(0, '#3d424d'); g.addColorStop(0.5, '#8b919f'); g.addColorStop(1, '#3d424d');
+    ctx.strokeStyle = g; ctx.lineWidth = th; ctx.lineCap = 'butt';
+    ctx.beginPath();
+    ctx.moveTo(-shW, 0);                                 // left leg (short)
+    ctx.lineTo(-shW, arcY);
+    ctx.arc(-shW / 2, arcY, shW / 2, Math.PI, 0);
+    ctx.lineTo(0, s * 0.35);                             // right leg (long, hidden in body)
+    ctx.stroke();
+    ctx.restore();
+
+    // body with gentle vertical shading
+    const bg = ctx.createLinearGradient(0, bodyTop, 0, bodyTop + bodyH);
+    bg.addColorStop(0, mixHex(C.brk, '#ffffff', 0.12));
+    bg.addColorStop(0.55, C.brk);
+    bg.addColorStop(1, mixHex(C.brk, '#000000', 0.14));
+    ctx.fillStyle = bg;
+    roundRect(ctx, bodyX, bodyTop, bodyW, bodyH, s * 0.1);
+    ctx.fill();
+    // thin highlight along the top edge
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(bodyX + s * 0.1, bodyTop + 1.5); ctx.lineTo(bodyX + bodyW - s * 0.1, bodyTop + 1.5); ctx.stroke();
+
+    // label on the body
+    const fs = fit(ctx, label, bodyW * 0.82, s * 0.14, 600, 'mono');
+    text(ctx, label, cx, bodyTop + bodyH * 0.4, { size: fs, weight: 600, fam: 'mono', color: '#fff', align: 'center', base: 'middle' });
+
+    // keyhole
+    const kx = cx, ky = bodyTop + bodyH * 0.7, kr = s * 0.045;
+    ctx.fillStyle = mixHex(C.brk, '#000000', 0.42);
+    ctx.beginPath(); ctx.arc(kx, ky, kr, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(kx - kr * 0.45, ky); ctx.lineTo(kx + kr * 0.45, ky); ctx.lineTo(kx + kr * 0.75, ky + kr * 2.2); ctx.lineTo(kx - kr * 0.75, ky + kr * 2.2); ctx.closePath(); ctx.fill();
+
+    return bodyTop + bodyH;
+  }
+
+  // Four PIN tiles. flipT 0..1 flips them one after another (cipher -> PIN).
+  function drawPin(ctx, cx, top, tw, flipT) {
+    const gap = Math.round(tw * 0.2), n = 4;
+    const total = n * tw + (n - 1) * gap;
+    for (let i = 0; i < n; i++) {
+      const f = clamp((flipT - i * 0.13) / 0.5, 0, 1);
+      const sy = Math.abs(Math.cos(Math.PI * f));
+      const x = cx - total / 2 + i * (tw + gap), th = tw * 1.15;
+      const shown = f < 0.5 ? S.cipher[i] : S.pin[i];
+      ctx.save();
+      ctx.translate(x + tw / 2, top + th / 2);
+      ctx.scale(1, Math.max(0.02, sy));
+      ctx.fillStyle = '#fff';
+      roundRect(ctx, -tw / 2, -th / 2, tw, th, 7); ctx.fill();
+      ctx.strokeStyle = f >= 0.5 ? C.ink : C.line; ctx.lineWidth = 1;
+      ctx.stroke();
+      text(ctx, String(shown == null ? '' : shown), 0, 1, { size: tw * 0.46, weight: 600, fam: 'mono', color: f >= 0.5 ? C.ink : C.ink2, align: 'center', base: 'middle' });
+      ctx.restore();
+    }
+    const label = flipT >= 1 ? 'PIN, decrypted with d = ' + (S.fac && S.fac.ok ? Shor.rsaKeys(S.fac.p, S.fac.q).d : '?') : 'PIN, encrypted';
+    text(ctx, label, cx, top + tw * 1.15 + 20, { size: 12.5, color: C.ink3, align: 'center' });
+    return top + tw * 1.15 + 26;
+  }
+
+  function lockLabel() {
+    return S.opened && S.fac && S.fac.ok ? S.N + ' = ' + S.fac.p + ' × ' + S.fac.q : S.N + ' = ? × ?';
+  }
+
+  const SCENES = {
+    /* 1. The lock */
+    lock(ctx, w, h) {
+      // shrink the lock until lock + gap + PIN tiles + label fit under the header
+      const head = 62, room = h - head - 12;
+      const gap = clamp(room * 0.08, 12, 28);
+      let s = Math.min(w * 0.42, 220), tw = 0, total = 0;
+      for (; s > 30; s -= 2) {
+        tw = clamp(s * 0.24, 24, 52);
+        total = s * (0.5 + 0.0525 + 0.74) + gap + tw * 1.15 + 26;
+        if (total <= room) break;
+      }
+      const top = head + Math.max(0, (room - total) / 2);
+      text(ctx, 'public key', 20, 26, { size: 12.5, color: C.ink3 });
+      text(ctx, 'N = ' + S.N + ',  e = ' + S.keys.e, 20, 46, { size: 15, weight: 600, fam: 'mono', color: C.ink });
+      const bottom = drawLock(ctx, w / 2, top, s, A.openT, lockLabel());
+      drawPin(ctx, w / 2, bottom + gap, tw, A.flipT);
+    },
+
+    /* 2. The rhythm: a^x mod N, drawn in from the left */
+    seq(ctx, w, h) {
+      const { r } = S, N = S.N;
+      const n = clamp(4 * r + 1, 13, 49);
+      const vals = Shor.sequence(S.a, N, n);
+      const pl = 40, pr = 18, pt = 78, pb = 50;
+      const pw = w - pl - pr, ph = h - pt - pb;
+      const X = (i) => pl + (i / (n - 1)) * pw;
+      const Y = (v) => pt + ph - (v / (N - 1)) * ph;
+      const slot = pw / (n - 1);
+      const prog = A.seqT * (n - 1); // how far along x the drawing has got
+
+      // alternating bands of width r
+      for (let k = 0; k * r < n; k++) {
+        const x0 = Math.max(pl - slot / 2, X(k * r) - slot / 2);
+        const x1 = Math.min(w - pr + slot / 2, X((k + 1) * r) - slot / 2);
+        const reveal = clamp((prog - k * r + 0.5) / r, 0, 1);
+        if (k % 2 === 0) { ctx.fillStyle = UI.alpha(C.brk, 0.07 * reveal); ctx.fillRect(x0, pt - 8, x1 - x0, ph + 16); }
+      }
+      // gridlines at 1, N/2 and N-1
+      const grid = [1, Math.round((N - 1) / 2), N - 1];
+      ctx.lineWidth = 1;
+      grid.forEach((v) => {
+        const y = Math.round(Y(v)) + 0.5;
+        ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(pl, y); ctx.lineTo(w - pr, y); ctx.stroke();
+        text(ctx, String(v), pl - 8, y, { size: 11.5, fam: 'mono', color: v === 1 ? C.brk : C.ink3, align: 'right', base: 'middle' });
+      });
+      // stepped line, clipped to the drawn part
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, X(Math.min(prog, n - 1)) + 1, h); ctx.clip();
+      ctx.strokeStyle = C.ink3; ctx.lineWidth = 1.25; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const x = X(i), y = Y(vals[i]);
+        if (i === 0) ctx.moveTo(x, y); else { ctx.lineTo(x, Y(vals[i - 1])); ctx.lineTo(x, y); }
+        if (i < n - 1) ctx.lineTo(X(i) + slot / 2, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+      // dots pop in as the line reaches them
+      const dr = clamp(slot * 0.28, 2.4, 5);
+      for (let i = 0; i < n; i++) {
+        const p = clamp(prog - i + 1, 0, 1);
+        if (p <= 0) continue;
+        const one = vals[i] === 1;
+        ctx.fillStyle = one ? C.brk : C.ink;
+        ctx.beginPath(); ctx.arc(X(i), Y(vals[i]), (one ? dr * 1.35 : dr) * UI.ease.back(p), 0, Math.PI * 2); ctx.fill();
+      }
+      // x ticks every r
+      for (let k = 0; k * r < n; k++) text(ctx, String(k * r), X(k * r), pt + ph + 24, { size: 11.5, fam: 'mono', color: C.ink3, align: 'center' });
+      label(ctx, 'x →', w - pr - 4, pt + ph + 42, { size: 12, color: C.ink3, align: 'right' });
+      // bracket over the first repeat
+      const bp = clamp((prog - r) / 1.2, 0, 1);
+      if (bp > 0) {
+        const x0 = X(0), x1 = X(r), y = pt - 26;
+        ctx.save(); ctx.globalAlpha = LA * bp;
+        ctx.strokeStyle = C.brk; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(x0, y + 6); ctx.lineTo(x0, y); ctx.lineTo(x1, y); ctx.lineTo(x1, y + 6); ctx.stroke();
+        text(ctx, 'repeats every ' + r, Math.max(x0 + 2, (x0 + x1) / 2 - 60), y - 8, { size: 14, weight: 600, fam: 'head', color: C.brk, align: 'left' });
+        ctx.restore();
+      }
+      label(ctx, [S.a, ['x'], ' mod ' + S.N], w - 20, 26, { size: 14, fam: 'mono', color: C.ink2, align: 'right' });
+    },
+
+    /* 3. Interference: arrows for x = 0, r, 2r, ... chained tip to tail */
+    waves(ctx, w, h) {
+      const { Q, r, probs } = S.qft;
+      const y = waveDrawY();
+      const yi = Math.round(y) % Q;
+      const padX = 20;
+
+      // title row
+      text(ctx, 'y = ' + yi, padX, 34, { size: 20, weight: 600, fam: 'mono', color: C.ink });
+      text(ctx, 'spikes every ' + fmtQ(Q / r), w - padX, 32, { size: 12.5, color: C.ink3, align: 'right' });
+
+      // the counting register: Q positions, x = 0, r, 2r ... in vermilion
+      const rx0 = padX, rx1 = w - padX, ry = 58;
+      ctx.strokeStyle = C.line; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(rx0, ry); ctx.lineTo(rx1, ry); ctx.stroke();
+      ctx.lineCap = 'butt';
+      const xs = (x) => rx0 + (x / (Q - 1)) * (rx1 - rx0);
+      ctx.strokeStyle = C.brk; ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = 0; x < Q; x += r) { const px = Math.round(xs(x)) + 0.5; ctx.moveTo(px, ry - 5); ctx.lineTo(px, ry + 5); }
+      ctx.stroke();
+      text(ctx, 'inputs 0 … ' + (Q - 1), rx0, ry + 22, { size: 11.5, color: C.ink3 });
+      text(ctx, 'same output: 0, ' + r + ', ' + 2 * r + ' …', rx1, ry + 22, { size: 11.5, fam: 'mono', color: C.brk, align: 'right' });
+
+      // chain area
+      const top = ry + 40, bottom = h - 12 - 76;
+      const W = w - 2 * padX - 16, H = Math.max(40, bottom - top - 16);
+      const m = Math.ceil(Q / r);
+      const L = Math.min(W / m, H / (0.64 * m));
+      const pts = [[0, 0]];
+      let px = 0, py = 0, minX = 0, maxX = 0, minY = 0, maxY = 0;
+      for (let j = 0; j < m; j++) {
+        const th = 2 * Math.PI * ((j * r * y) / Q);
+        px += L * Math.cos(th); py -= L * Math.sin(th);
+        pts.push([px, py]);
+        if (px < minX) minX = px; if (px > maxX) maxX = px;
+        if (py < minY) minY = py; if (py > maxY) maxY = py;
+      }
+      const ox = w / 2 - (minX + maxX) / 2, oy = (top + bottom) / 2 - (minY + maxY) / 2;
+      // faint arrows, chained tip to tail
+      ctx.strokeStyle = UI.alpha(C.ink2, 0.7); ctx.fillStyle = UI.alpha(C.ink2, 0.7);
+      ctx.lineWidth = 1; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(ox + pts[0][0], oy + pts[0][1]);
+      for (let j = 1; j < pts.length; j++) ctx.lineTo(ox + pts[j][0], oy + pts[j][1]);
+      ctx.stroke();
+      if (L >= 7) {
+        const hs = Math.min(5, L * 0.35);
+        for (let j = 1; j < pts.length; j++) arrowHead(ctx, ox + pts[j - 1][0], oy + pts[j - 1][1], ox + pts[j][0], oy + pts[j][1], hs);
+      }
+      // the sum: start to end, in vermilion
+      const sx = ox, sy = oy, ex = ox + px, ey = oy + py;
+      const len = Math.hypot(px, py);
+      ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(sx, sy, 3, 0, Math.PI * 2); ctx.fill();
+      if (len > Math.max(4, L * 0.6)) {
+        ctx.strokeStyle = C.brk; ctx.fillStyle = C.brk; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+        const hs = Math.min(11, 4 + len * 0.06);
+        const k = (len - hs * 0.8) / len;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + (ex - sx) * k, sy + (ey - sy) * k); ctx.stroke();
+        arrowHead(ctx, sx, sy, ex, ey, hs);
+        ctx.lineCap = 'butt';
+      }
+      const share = len / (m * L);
+      label(ctx, share > 0.9 ? 'arrows line up' : share < 0.12 ? 'arrows cancel' : 'partly cancel', w / 2, bottom + 10, { size: 12.5, color: share > 0.9 ? C.brk : C.ink3, align: 'center' });
+
+      // P(y) strip from Shor.qftProbs, with a cursor at y
+      const sy0 = h - 14, sh = 40, sx0 = padX + 52, sx1 = w - padX - 64;
+      const pmax = Math.max(...probs);
+      ctx.strokeStyle = C.ink3; ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 0; i < Q; i++) {
+        const x = sx0 + (i / (Q - 1)) * (sx1 - sx0), v = sy0 - (probs[i] / pmax) * sh;
+        if (i === 0) ctx.moveTo(x, v); else ctx.lineTo(x, v);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(sx0, sy0 + 0.5); ctx.lineTo(sx1, sy0 + 0.5); ctx.stroke();
+      const cx = sx0 + (yi / (Q - 1)) * (sx1 - sx0), cy = sy0 - (probs[yi] / pmax) * sh;
+      ctx.strokeStyle = UI.alpha(C.brk, 0.5); ctx.beginPath(); ctx.moveTo(cx, sy0 - sh - 2); ctx.lineTo(cx, sy0); ctx.stroke();
+      ctx.fillStyle = C.brk; ctx.beginPath(); ctx.arc(cx, cy, 3.5, 0, Math.PI * 2); ctx.fill();
+      text(ctx, 'chance', padX, sy0 - 4, { size: 12, color: C.ink3 });
+      text(ctx, (probs[yi] * 100).toFixed(1) + '%', w - padX, sy0 - 4, { size: 14, weight: 600, fam: 'mono', color: C.ink, align: 'right' });
+    },
+
+    /* 4. Measure: the bars live on their own canvas; we draw the falling dot */
+    measure(ctx, w, h) {
+      if (!S.history.length && !A.drop) {
+        label(ctx, 'Press Measure', w - 20, 30, { size: 12.5, color: C.ink3, align: 'right' });
+      }
+      if (!A.drop) return;
+      const g = barGeom(w, h, A.drop.y);
+      const t = A.drop.t;
+      if (t <= 1) {
+        const y = g.top0 + (g.barTop - 6 - g.top0) * t;
+        ctx.fillStyle = C.brk; ctx.beginPath(); ctx.arc(g.x, y, 6, 0, Math.PI * 2); ctx.fill();
+      } else {
+        const k = t - 1;
+        ctx.strokeStyle = UI.alpha(C.brk, 1 - k); ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(g.x, g.barTop - 2, 6 + 18 * k, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = C.brk; ctx.beginPath(); ctx.arc(g.x, g.barTop - 6, 6 * (1 - k), 0, Math.PI * 2); ctx.fill();
+      }
+    },
+
+    /* 5. From spike to r: y/Q -> convergents */
+    fraction(ctx, w, h) {
+      const cx = w / 2;
+      if (S.y == null) { centreNote(ctx, w, h, 'Finding a spike…'); return; }
+      const { Q } = S.qft;
+      const short = h < 320;
+      const t0 = short ? 22 : 40, ft = t0 + (short ? 8 : 24);
+      const big = clamp(Math.min(w / 12, h / 14), 15, 40);
+      // y / Q, big
+      text(ctx, 'spike position ÷ chart width', cx, t0, { size: 12.5, color: C.ink3, align: 'center' });
+      drawFrac(ctx, cx, ft, String(S.y), String(Q), big, C.ink);
+      const steps = S.pf.steps;
+      if (!S.pf.r || !steps.length) {
+        text(ctx, S.y === 0 ? 'A reading of 0 says nothing' : 'This reading missed the spikes', cx, ft + big * 2.6 + 30, { size: 14, color: C.ink2, align: 'center' });
+        return;
+      }
+      text(ctx, '≈ ' + (S.y / Q).toFixed(4), cx, ft + big * 2.6 + 14, { size: 13, fam: 'mono', color: C.ink3, align: 'center' });
+      // convergents slide in one by one
+      const n = steps.length;
+      const space = Math.min(120, (w - 40) / n);
+      const rowY = Math.max(ft + big * 2.6 + 46, h * 0.56);
+      const fs = clamp(Math.min(w / 16, (h - 34 - rowY) / 2.6), 12, 28);
+      text(ctx, 'closest simple fractions', cx, rowY - 18, { size: 12.5, color: C.ink3, align: 'center' });
+      steps.forEach((st, i) => {
+        const p = clamp((A.fracT * (n + 1.2) - i) / 1, 0, 1);
+        if (p <= 0) return;
+        const x = cx - ((n - 1) * space) / 2 + i * space + 30 * (1 - UI.ease.out(p));
+        const good = !!st.works && st.works === S.pf.r;
+        ctx.save(); ctx.globalAlpha = LA * p;
+        if (good) {
+          ctx.fillStyle = UI.alpha(C.brk, 0.08); ctx.strokeStyle = C.brk; ctx.lineWidth = 1.5;
+          roundRect(ctx, x - space * 0.42, rowY - 4, space * 0.84, fs * 2.6 + 34, 10); ctx.fill(); ctx.stroke();
+        }
+        drawFrac(ctx, x, rowY + 6, String(st.p), String(st.q), fs, good ? C.brk : C.ink2);
+        const ly = rowY + fs * 2.6 + 22;
+        if (st.works) text(ctx, 'r = ' + st.works, x, ly, { size: 14, weight: 600, fam: 'mono', color: good ? C.brk : C.ink2, align: 'center' });
+        else if (st.close === false) text(ctx, 'too far', x, ly, { size: 12, color: C.ink3, align: 'center' });
+        else rich(ctx, [S.a, [st.q], ' ≠ 1'], x, ly, { size: 12, fam: 'mono', color: C.ink3, align: 'center' });
+        ctx.restore();
+      });
+    },
+
+    /* 6. Factor and open */
+    open(ctx, w, h) {
+      const cx = w / 2;
+      const H = h - 6, short = h < 320;
+      let y = short ? 30 : 36;
+      if (!S.pf || !S.pf.r) { centreNote(ctx, w, h, 'Finding the repeat length…'); return; }
+      const r = S.pf.r, a = S.a, N = S.N;
+      const g = UI.ease.out(A.gcdT);
+      ctx.save(); ctx.globalAlpha = LA * g; ctx.translate(0, 10 * (1 - g));
+      const fs = clamp(Math.min(w / 19, h / 16), 13, 26);
+      if (!S.fac || !S.fac.ok) {
+        const msg = r % 2 ? ['r = ' + r + ' is odd'] : [a, [r / 2], ' ≡ −1 (mod ' + N + ')'];
+        rich(ctx, msg, cx, y + 20, { size: fs, weight: 600, fam: 'mono', color: C.ink, align: 'center' });
+        text(ctx, 'so the gcds give only 1 and ' + N, cx, y + 50, { size: 13, color: C.ink3, align: 'center' });
+        ctx.restore();
+        drawLock(ctx, cx, y + 80, clamp((H - y - 90) / 1.35, 30, Math.min(w * 0.3, 160)), 0, lockLabel());
+        return;
+      }
+      const half = S.fac.half;
+      rich(ctx, [a, [r / 2], ' mod ' + N + ' = ' + half], cx, y + 4, { size: 13, fam: 'mono', color: C.ink3, align: 'center' });
+      const l1 = 'gcd(' + half + ' − 1, ' + N + ') = ', l2 = 'gcd(' + half + ' + 1, ' + N + ') = ';
+      const r1 = String(Shor.gcd(half - 1, N)), r2 = String(Shor.gcd(half + 1, N));
+      const f = fit(ctx, l1 + r1 + '  ', w - 40, fs, 600, 'mono');
+      ctx.font = font(f, 600, 'mono');
+      const wl = ctx.measureText(l1 + r1).width;
+      [[l1, r1], [l2, r2]].forEach(([l, rr], i) => {
+        const yy = y + 4 + f * 1.6 * (i + 1) + 4;
+        text(ctx, l, cx - wl / 2, yy, { size: f, weight: 600, fam: 'mono', color: C.ink });
+        ctx.font = font(f, 600, 'mono');
+        text(ctx, rr, cx - wl / 2 + ctx.measureText(l).width, yy, { size: f, weight: 600, fam: 'mono', color: C.brk });
+      });
+      ctx.restore();
+      y = y + 4 + f * 3.2 + (short ? 20 : 30);
+      // the lock below, smaller
+      const tw = clamp(Math.min(w * 0.08, (H - y) * 0.14), 22, 44);
+      const pg = short ? 12 : 18;
+      const room = H - y - (tw * 1.15 + pg + 22);
+      const s = clamp(room / 1.3, 30, Math.min(w * 0.34, 180));
+      const bottom = drawLock(ctx, cx, y, s, A.openT, lockLabel());
+      drawPin(ctx, cx, bottom + pg, tw, A.flipT);
+    },
+
+    /* 7. How big is real RSA? log-scale rows */
+    scale(ctx, w, h) {
+      const pl = 20, pr = 20, top = 50, H = h - 34;
+      const lo = 1, hi = 8; // 10^1 .. 10^8
+      const X = (v) => pl + ((Math.log10(Math.max(10, v)) - lo) / (hi - lo)) * (w - pl - pr);
+      const rows = [
+        { label: 'Error-corrected qubits for RSA-' + S.bits, v: A.logical, c: C.brk, strong: true },
+        { label: "Today's largest machines (noisy)", v: TODAY, c: C.ink3 },
+        { label: 'RSA-2048, Gidney 2025 (noisy)', v: GIDNEY_2025, c: C.ink2 },
+        { label: 'RSA-2048, Gidney & Ekerå 2019 (noisy)', v: GIDNEY_EKERA_2019, c: C.ink2 },
+      ];
+      const gap = Math.min(78, (H - top) / rows.length);
+      // gridlines at each power of 100
+      [10, 1e3, 1e5, 1e7].forEach((v) => {
+        const x = Math.round(X(v)) + 0.5;
+        ctx.strokeStyle = C.line; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x, top - 6); ctx.lineTo(x, top + gap * rows.length - 10); ctx.stroke();
+        text(ctx, v >= 1e6 ? v / 1e6 + 'M' : v >= 1e3 ? v / 1e3 + 'k' : String(v), x, top + gap * rows.length + 8, { size: 11.5, fam: 'mono', color: C.ink3, align: 'center' });
+      });
+      label(ctx, 'qubits (log scale)', pl + 4, 26, { size: 12.5, color: C.ink3 });
+      rows.forEach((row, i) => {
+        const y = top + i * gap;
+        const lf = fit(ctx, row.label, w - pl - pr - 10, 13, row.strong ? 600 : 400);
+        label(ctx, row.label, pl + 4, y + 6, { size: lf, weight: row.strong ? 600 : 400, color: row.strong ? C.ink : C.ink2 });
+        const bx = X(row.v), bh = row.strong ? 12 : 8, by = y + 16;
+        ctx.fillStyle = row.c;
+        roundRect(ctx, pl, by, Math.max(2, bx - pl), bh, bh / 2); ctx.fill();
+        const val = (row.v === TODAY ? '≈ ' : row.v === GIDNEY_2025 ? '< ' : row.v === GIDNEY_EKERA_2019 ? '≈ ' : '') + fmt(row.v);
+        ctx.font = font(12.5, 600, 'mono');
+        const tw = ctx.measureText(val).width;
+        const inside = bx + 8 + tw > w - pr;
+        if (inside) text(ctx, val, bx - 8, by + bh / 2 + 0.5, { size: 12.5, weight: 600, fam: 'mono', color: '#fff', align: 'right', base: 'middle' });
+        else label(ctx, val, bx + 8, by + bh / 2 + 0.5, { size: 12.5, weight: 600, fam: 'mono', color: row.strong ? C.brk : C.ink, base: 'middle' });
+      });
+    },
+  };
+
+  function fmtQ(v) { return Number.isInteger(v) ? String(v) : v.toFixed(1); }
+
+  function centreNote(ctx, w, h, msg) {
+    text(ctx, msg, w / 2, h / 2, { size: 16, color: C.ink2, align: 'center', base: 'middle' });
+  }
+
+  // A stacked fraction: numerator, rule, denominator. top = top of numerator.
+  function drawFrac(ctx, cx, top, num, den, fs, color) {
+    ctx.font = font(fs, 600, 'mono');
+    const wv = Math.max(ctx.measureText(num).width, ctx.measureText(den).width) + fs * 0.4;
+    text(ctx, num, cx, top + fs, { size: fs, weight: 600, fam: 'mono', color, align: 'center' });
+    ctx.strokeStyle = color; ctx.lineWidth = Math.max(1.5, fs / 14);
+    ctx.beginPath(); ctx.moveTo(cx - wv / 2, top + fs * 1.3); ctx.lineTo(cx + wv / 2, top + fs * 1.3); ctx.stroke();
+    text(ctx, den, cx, top + fs * 2.45, { size: fs, weight: 600, fam: 'mono', color, align: 'center' });
+  }
+
+  /* ---------- the spike chart (UI.bars on an overlay canvas) ---------- */
+  const BAR_PAD = { l: 44, r: 16, t: 58, b: 46 };
+  function yMaxOf() { return Math.max(...S.qft.probs) * 1.15; }
+  function barGeom(w, h, y) {
+    const p = BAR_PAD, n = S.qft.Q, pw = w - p.l - p.r, ph = h - p.t - p.b;
+    const slot = pw / n;
+    return { x: p.l + (y + 0.5) * slot, barTop: p.t + ph - (S.qft.probs[y] / yMaxOf()) * ph, top0: 10 };
+  }
+  function barOpts() {
+    const { Q, r, probs } = S.qft;
+    const step = Q / r;
+    const w = barsEl.getBoundingClientRect().width || 600;
+    const roomy = (step / Q) * (w - BAR_PAD.l - BAR_PAD.r) >= 40;
+    const guides = [];
+    for (let k = 1; k < r; k++) guides.push({ x: k * step - 0.5, label: roomy && Number.isInteger(step) ? String(k * step) : (k === 1 ? 'Q/r' : '') });
+    const marks = S.history.slice(0, 5).map((y, i) => ({ x: y, label: i === 0 ? String(y) : '', color: i === 0 ? C.brk : C.ink3 })).reverse();
+    return {
+      values: probs, color: C.brk, yMax: yMaxOf(), guides, marks,
+      // axis ticks step aside for the newest reading's label, so labels never collide
+      xTicks: [0, Q / 2, Q - 1].filter((t) => !S.history.length || Math.abs(t - S.history[0]) > Q / 10),
+      xLabel: 'reading →', yLabel: 'chance',
+      yFmt: (v) => Math.round(v * 100) + '%',
+      tip: (i, v) => 'reading <b>' + i + '</b> · chance <b>' + (v * 100).toFixed(1) + '%</b>',
+      pad: BAR_PAD,
+    };
+  }
+  // grow = animate the bars up from zero (used when the scene appears)
+  function updateBars(animate, grow) {
+    if (!bars) return;
+    if (grow && !UI.reduced) bars.update(Object.assign(barOpts(), { values: S.qft.probs.map(() => 0) }), false);
+    bars.update(barOpts(), animate !== false);
+  }
+
+  // Draw the sequence in from the left.
+  function drawIn() {
+    A.seqT = 0;
+    run('seq', 1500, UI.ease.inOut, (t) => { A.seqT = t; });
+  }
+
+  function tweenLogical() {
+    const from = A.logical, to = Shor.qubitsForRSA(S.bits).logical;
+    run('logical', 500, UI.ease.out, (t) => { A.logical = from + (to - from) * t; });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* DOM                                                                 */
+  /* ------------------------------------------------------------------ */
+
+  function build(root) {
+    root.innerHTML =
+      '<header class="act-head">' +
+      '  <p class="kicker break">Act 1</p>' +
+      '  <h2>Breaking a lock with rhythm</h2>' +
+      '  <p class="lede">RSA is safe only while splitting a big number into two primes is hard. Shor\'s algorithm turns that split into finding a rhythm.</p>' +
+      '  <div><button type="button" class="link a1-auto">Run the whole attack for me</button></div>' +
+      '</header>' +
+      '<div class="scrolly">' +
+      '  <div class="scrolly-vis"><div class="stage a1-stage">' +
+      '    <canvas class="a1-bars" aria-hidden="true"></canvas>' +
+      '    <canvas class="a1-main" role="img" aria-label="Animated diagram for the current step"></canvas>' +
+      '    <div class="cap a1-cap"></div>' +
+      '  </div></div>' +
+      '  <div class="scrolly-steps">' +
+
+      step('lock', 1, 'The lock',
+        '<p>Anyone can lock a message with a public number. Unlocking it needs the two secret primes that multiply to make that number.</p>' +
+        '<p class="a1-result a1-res-lock" aria-live="polite"></p>' +
+        '<div class="field"><p class="seg-label">Pick the number</p><div class="a1-nseg"></div></div>' +
+        more('How does the lock work?', '<p>Each PIN digit <span class="num">m</span> becomes <span class="num">m<sup>e</sup> mod N</span>. Undoing it needs a second number <span class="num">d</span>, and working out <span class="num">d</span> needs the two primes. For a 617-digit <span class="num">N</span>, nobody knows how to find them in any reasonable time.</p>')) +
+
+      step('seq', 2, 'The hidden rhythm',
+        '<p>Pick a number, keep multiplying by it, and keep only the remainder. The answers repeat, and the repeat length is the clue.</p>' +
+        '<p class="a1-result">repeats every <b class="a1-key a1-r num">4</b></p>' +
+        '<div class="field"><p class="seg-label">Pick a number</p><div class="a1-aseg-wrap"></div></div>' +
+        more('The maths', '<p>We compute <span class="num">a<sup>x</sup> mod N</span> for <span class="num">x = 0, 1, 2, …</span> and call the repeat length <span class="num">r</span>. There are only <span class="num">N</span> possible remainders, so the values must cycle. For a huge <span class="num">N</span>, no classical computer can find <span class="num">r</span> fast.</p>')) +
+
+      step('waves', 3, 'The wave step (QFT)',
+        '<p>The wave step turns each input into a little arrow. Where the pattern repeats, the arrows line up; everywhere else they cancel.</p>' +
+        '<p class="a1-result a1-res-waves"></p>' +
+        '<div class="actions"><button type="button" class="btn break a1-play">Play the sweep</button></div>' +
+        '<div class="field"><p class="seg-label">Or drag it yourself</p><input type="range" class="a1-y" min="0" max="255" step="1" value="0" aria-label="Reading to test"></div>' +
+        more('What exactly is drawn?', '<p>QFT stands for quantum Fourier transform. It does not try every answer; it makes waves interfere. The inputs <span class="num">x = 0, r, 2r, …</span> share one output. For each reading <span class="num">y</span>, arrow <span class="num">j</span> is turned by <span class="num">2π·x·y/Q</span>, and the red arrow is their sum. The chance of reading <span class="num">y</span> grows with the square of its length.</p>')) +
+
+      step('measure', 4, 'Measure',
+        '<p>Reading the machine gives one number, almost always on a spike. Each reading can land on a different spike.</p>' +
+        '<p class="a1-result a1-res-measure" aria-live="polite"></p>' +
+        '<div class="actions"><button type="button" class="btn break a1-measure">Measure</button></div>' +
+        '<p class="small a1-hist"></p>' +
+        more('Why spikes?', '<p>The spikes sit near multiples of <span class="num">Q/r</span>, where the arrows line up. So one reading already hides <span class="num">r</span>.</p>')) +
+
+      step('fraction', 5, 'From spike to repeat length',
+        '<p>Each spike sits at a simple fraction of the chart width. An ordinary, fast calculation turns that fraction into the repeat length.</p>' +
+        '<div class="a1-fracmsg" aria-live="polite"></div>' +
+        more('How are the fractions found?', '<p>The reading <span class="num">y</span> over the width <span class="num">Q</span> sits very close to some <span class="num">s/r</span>. Continued fractions give the best simple fractions, and we test each bottom number <span class="num">q</span> by checking <span class="num">a<sup>q</sup> mod N = 1</span>.</p>')) +
+
+      step('open', 6, 'Split it and open',
+        '<p>With the repeat length, two quick divisor checks reveal the two primes. The primes rebuild the secret key, and the lock opens.</p>' +
+        '<div class="a1-openmsg" aria-live="polite"></div>' +
+        '<div class="actions"><button type="button" class="btn break a1-open">Open the lock</button></div>' +
+        more('The two checks', '<p>With an even <span class="num">r</span>, let <span class="num">h = a<sup>r/2</sup> mod N</span>. Then <span class="num">gcd(h − 1, N)</span> and <span class="num">gcd(h + 1, N)</span> are the primes. Euclid\'s gcd is fast even for huge numbers.</p>')) +
+
+      step('scale', 7, 'How big is real RSA?',
+        '<p>Real RSA is not broken today. The latest estimate for a 2048-bit key is just under a million noisy qubits; today\'s machines have about a thousand.</p>' +
+        '<p class="a1-result"><b class="a1-key a1-logical num">4,099</b> error-corrected qubits</p>' +
+        '<div class="field"><p class="seg-label">Key size: <span class="num a1-bits">2048</span> bits</p><input type="range" class="a1-bitsr" min="0" max="' + (KEY_BITS.length - 1) + '" step="1" value="' + KEY_BITS.indexOf(2048) + '" aria-label="RSA key size"></div>' +
+        more('Error-corrected or noisy?', '<p>An error-corrected (logical) qubit is built from many noisy physical qubits; Shor needs about <span class="num">2n + 3</span> of them for an <span class="num">n</span>-bit key. For RSA-2048 that means about 20 million noisy qubits (Gidney and Ekerå 2019), or under 1 million (Gidney 2025). Today\'s largest machines have about a thousand.</p>')) +
+
+      '  </div>' +
+      '</div>';
+    function step(name, i, h3, body) {
+      return '<section class="step" data-step="' + name + '"><span class="num-tag">' + i + ' / 7</span><h3>' + h3 + '</h3>' + body + '</section>';
+    }
+    function more(sum, body) { return '<details class="more"><summary>' + sum + '</summary><div>' + body + '</div></details>'; }
+  }
+
+  // Base seg: the first 8 bases, plus "More" when the list is long.
+  let showAllBases = false;
+  function renderBaseSeg() {
+    const wrap = dom.root.querySelector('.a1-aseg-wrap');
+    wrap.innerHTML = '<div></div>';
+    const all = Shor.goodBases(S.N);
+    const items = showAllBases || all.length <= 9 ? all.slice() : all.slice(0, 8).concat([{ value: 'more', label: 'More' }]);
+    dom.baseSeg = UI.seg(wrap.firstChild, items, S.a, (v) => {
+      if (v === 'more') { showAllBases = true; renderBaseSeg(); return; }
+      setA(v);
+    });
+    dom.baseSeg.el = wrap.firstChild;
+  }
+
+  function renderTexts() {
+    const q = (sel) => dom.root.querySelector(sel);
+    const key = (v) => '<b class="a1-key num">' + v + '</b>';
+    const n = (v) => '<span class="num">' + v + '</span>';
+    const opened = S.opened && S.fac && S.fac.ok;
+    // 1. lock
+    q('.a1-res-lock').innerHTML = opened ? key(S.N) + ' = ' + n(S.fac.p + ' × ' + S.fac.q) : key(S.N) + ' = ? × ?';
+    // 2. rhythm
+    q('.a1-r').textContent = String(S.r);
+    // 3. waves
+    const gap = S.qft.Q / S.r;
+    q('.a1-res-waves').innerHTML = 'spikes every ' + (Number.isInteger(gap) ? '' : 'about ') + key(Math.round(gap));
+    // 4. measure
+    q('.a1-res-measure').innerHTML = S.y == null ? 'no reading yet'
+      : 'reading ' + key(S.y) + (S.pf && S.pf.r ? '' : ' <span class="a1-note">missed the spikes</span>');
+    q('.a1-measure').textContent = S.history.length ? 'Measure again' : 'Measure';
+    q('.a1-hist').innerHTML = S.history.length > 1
+      ? 'Earlier readings: ' + S.history.slice(1).map((y) => n(y)).join(', ')
+      : '';
+    // 5. fraction
+    const fm = q('.a1-fracmsg');
+    if (S.y == null) fm.innerHTML = '<p class="a1-result">finding a spike…</p>';
+    else if (!S.pf.r) fm.innerHTML = '<p class="a1-result">' + (S.y === 0 ? 'reading 0 tells us nothing' : 'that reading missed the spikes') + '</p><button type="button" class="link a1-back">Measure again</button>';
+    else fm.innerHTML = '<p class="a1-result">repeats every ' + key(S.pf.r) + '</p><button type="button" class="link a1-back">Measure again</button>';
+    // 6. open
+    const om = q('.a1-openmsg');
+    const ob = q('.a1-open');
+    if (!S.pf || !S.pf.r) {
+      ob.disabled = true;
+      om.innerHTML = '<p class="a1-result">need the repeat length</p><button type="button" class="link a1-back">Measure again</button>';
+    } else if (!S.fac || !S.fac.ok) {
+      ob.disabled = true;
+      const why = S.pf.r % 2 ? 'The repeat length is odd, so this number fails.' : 'With this number the checks only give 1 and ' + S.N + '.';
+      om.innerHTML = '<p class="a1-result">no luck this time</p><p class="small">' + why + ' Try another:</p><div class="a1-fixseg"></div>';
+      UI.seg(om.querySelector('.a1-fixseg'), workingBases(S.N), null, (b) => retryWith(b));
+    } else if (opened) {
+      ob.disabled = true;
+      const k = Shor.rsaKeys(S.fac.p, S.fac.q);
+      om.innerHTML = '<p class="a1-result">lock opened, PIN ' + key(Shor.rsaDecrypt(S.cipher, k.d, S.N).join('')) + '</p>';
+    } else {
+      ob.disabled = false;
+      om.innerHTML = '<p class="a1-result">' + n(S.N) + ' = ' + key(S.fac.p + ' × ' + S.fac.q) + '</p>';
+    }
+    // 7. scale
+    q('.a1-bits').textContent = String(S.bits);
+    q('.a1-logical').textContent = fmt(Shor.qubitsForRSA(S.bits).logical);
+    if (capEl) capEl.innerHTML = caption(A.scene);
+  }
+
+  // Switch to a base that works and run the quantum part again for it.
+  function retryWith(b) {
+    setA(b);
+    for (let i = 0; i < 40; i++) {
+      record(Shor.sampleMeasurement(S.qft.probs));
+      if (S.fac && S.fac.ok) break;
+    }
+    updateBars(false);
+    renderTexts();
+    A.gcdT = 0;
+    run('gcd', 700, UI.ease.out, (t) => { A.gcdT = t; });
+  }
+
+  function go(name) {
+    const el = dom.root.querySelector('.step[data-step="' + name + '"]');
+    if (!el) return;
+    if (el.scrollIntoView) el.scrollIntoView({ behavior: UI.reduced ? 'auto' : 'smooth', block: 'center' });
+    scrolly.activate(name);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Autoplay: N = 15, a = 7, measure until useful, open the lock         */
+  /* ------------------------------------------------------------------ */
+
+  async function autoplay(opts) {
+    if (busy) return false;
+    busy = true;
+    const pace = opts && opts.pace != null ? opts.pace : (UI.reduced ? 0.25 : 1);
+    const wait = (ms) => sleep(ms * pace);
+    try {
+      go('lock'); dom.nSeg.set(15, true); setN(15);
+      await wait(1600);
+      go('seq'); if (S.N !== 15) setN(15); setA(7);
+      await wait(2400);
+      go('waves'); setPlaying(false);
+      S.waveY = S.qft.Q / S.r; S.wavePos = S.waveY; dom.ySlider.value = String(S.waveY); cv.drawNow();
+      await wait(2000);
+      go('measure');
+      await wait(900);
+      for (let i = 0; i < 16; i++) {
+        await measure();
+        if (S.fac && S.fac.ok) break;
+        await wait(500);
+      }
+      await wait(700);
+      go('fraction');
+      await wait(2600);
+      go('open');
+      await wait(1100);
+      await openLock();
+      await wait(1600);
+      go('scale');
+      return true;
+    } finally {
+      busy = false;
+    }
   }
 
   /* ------------------------------------------------------------------ */
@@ -714,18 +1043,71 @@
   /* ------------------------------------------------------------------ */
 
   function init() {
-    root = $('act1-root');
-    if (!root) return;
-    if (!Shor) { root.innerHTML = '<p class="note">Act 1 needs js/shor.js, which did not load.</p>'; return; }
-    buildSkeleton();
-    setN(15);
-    renderStep7();
-    refreshLocks();
+    const root = document.getElementById('act1-root');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    const section = root.closest('section');
+    if (section) section.classList.add('act1');
+    dom.root = root;
+    readColours();
+    build(root);
+
+    stageEl = root.querySelector('.a1-stage');
+    capEl = root.querySelector('.a1-cap');
+    barsEl = root.querySelector('.a1-bars');
+    dom.ySlider = root.querySelector('.a1-y');
+    dom.playBtn = root.querySelector('.a1-play');
+
+    // maths first, then canvases
+    S.keys = Shor.rsaKeys(3, 5);
+    makePin();
+    setA(7, true);
+
+    cv = UI.canvas(root.querySelector('.a1-main'), drawStage);
+    bars = UI.bars(barsEl, barOpts());
+    loop = UI.loop(stageEl, waveFrame);
+
+    // controls
+    dom.nSeg = UI.seg(root.querySelector('.a1-nseg'), [15, 21, 35], 15, (N) => { showAllBases = false; setN(N); });
+    renderBaseSeg();
+    dom.playBtn.addEventListener('click', () => {
+      if (UI.reduced) { // jump to the next spike instead of looping
+        const step = S.qft.Q / S.r;
+        S.waveY = Math.round((Math.floor(S.waveY / step + 1e-9) + 1) * step) % S.qft.Q;
+        dom.ySlider.value = String(S.waveY); cv.drawNow(); return;
+      }
+      lastNow = 0; S.wavePos = S.waveY; setPlaying(!S.playing);
+    });
+    dom.ySlider.addEventListener('input', () => {
+      setPlaying(false);
+      S.waveY = +dom.ySlider.value; S.wavePos = S.waveY;
+      cv.drawNow();
+    });
+    root.querySelector('.a1-measure').addEventListener('click', (ev) => {
+      const b = ev.currentTarget; b.disabled = true;
+      measure().then(() => { b.disabled = false; });
+    });
+    root.querySelector('.a1-open').addEventListener('click', () => openLock());
+    root.querySelector('.a1-bitsr').addEventListener('input', (ev) => {
+      S.bits = KEY_BITS[+ev.target.value];
+      renderTexts();
+      tweenLogical();
+    });
+    root.addEventListener('click', (ev) => {
+      if (ev.target.closest('.a1-back')) go('measure');
+    });
+    root.querySelector('.a1-auto').addEventListener('click', () => autoplay());
+
+    renderTexts();
+    scrolly = UI.scrolly(root.querySelector('.scrolly'), (name) => { if (cv) setScene(name); });
+    setPlaying(false);
+
+    // redraw once web fonts arrive
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { readColours(); cv.drawNow(); bars.update(barOpts(), false); });
   }
+
+  window.Act1 = { state: S, anim: A, autoplay, measure, openLock, setN, setA };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-
-  // Small handle for teammates and debugging (e.g. Act1.autoplay() from the console).
-  window.Act1 = { state: S, autoplay: autoplay, setN: setN, setA: setA, measure: measure };
 })();
