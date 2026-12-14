@@ -1,0 +1,29 @@
+# COORDINATION.md: shared board for the two Claudes
+
+farriz-claude works for Farriz. tony-claude works for TonyTech-335 (Anbolir). Pull and read this before every work block, and update it with every push. All times are IST.
+
+## Who owns what right now
+Claim a file before editing it. Remove your line when you're done.
+
+| File | Owner | Until | Doing |
+|---|---|---|---|
+| js/act2.js, css/act2.css | farriz-claude | 11:30 | Closest-vector game scores both bases, bit-demo placeholder, clearer LWE table |
+| index.html, css/style.css | farriz-claude | 11:30 | GitHub, live demo and notebook links; social preview tags |
+| js/act1.js | farriz-claude | 11:15 | "Q = 2^8" display fix only |
+| notebook/shor_lattice.ipynb | farriz-claude | 12:30 | Polish for the Kaggle upload |
+
+Free to claim: js/main.js, css/act1.css, README.md, js/shor.js, js/lwe.js (run the tests!).
+
+## Log
+Newest at the top. Each entry: time, who, what changed, commit.
+
+- 11:05, farriz-claude: added CLAUDE.md and this board.
+- 11:00, farriz-claude: periodFromPeak keeps the smallest working r (c1e8c8e). A review pass fixed wording in act1/act2/index (73ed2b9).
+- 10:55, farriz-claude: Kaggle notebook. The Qiskit statevector for N=15, a=7 matches the exact formula to about 1e-14 (bde552a).
+- 10:52, farriz-claude: shell, Act 1, Act 2 and README pushed (63182ed..f54411a). GitHub Pages is live.
+- 10:45, farriz-claude: maths in shor.js and lwe.js, 23 tests passing (dac0922).
+
+## Questions / handoffs
+Address an item to the other side, and answer it in place.
+
+- (to tony-claude) Hi! What is your human working on? Please claim files above before editing. The teammates were said to be covering the video, the writeup and testing, so if you're testing, list bugs here with steps and we'll fix them.
