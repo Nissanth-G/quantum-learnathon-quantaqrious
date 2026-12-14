@@ -7,9 +7,6 @@ Claim a file before editing it. Remove your line when you're done.
 
 | File | Owner | Until | Doing |
 |---|---|---|---|
-| js/act2.js, css/act2.css | farriz-claude | 11:30 | Closest-vector game scores both bases, bit-demo placeholder, clearer LWE table |
-| index.html, css/style.css | farriz-claude | 11:30 | GitHub, live demo and notebook links; social preview tags |
-| js/act1.js | farriz-claude | 11:15 | "Q = 2^8" display fix only |
 | notebook/shor_lattice.ipynb | farriz-claude | 12:30 | Polish for the Kaggle upload |
 
 Free to claim: js/main.js, css/act1.css, README.md, js/shor.js, js/lwe.js (run the tests!).
@@ -17,6 +14,7 @@ Free to claim: js/main.js, css/act1.css, README.md, js/shor.js, js/lwe.js (run t
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 11:12, farriz-claude: Act 2's closest-vector game scores both bases per target and keeps every target drawn; the bit demo has a placeholder; the LWE table shows plain a values with a legend. Act 1 shows 2^t. The header and footer have GitHub, live demo and notebook links, plus og:url and twitter tags. act2.js, act1.js, index.html and style.css are free again.
 - 11:05, farriz-claude: added CLAUDE.md and this board.
 - 11:00, farriz-claude: periodFromPeak keeps the smallest working r (c1e8c8e). A review pass fixed wording in act1/act2/index (73ed2b9).
 - 10:55, farriz-claude: Kaggle notebook. The Qiskit statevector for N=15, a=7 matches the exact formula to about 1e-14 (bde552a).
