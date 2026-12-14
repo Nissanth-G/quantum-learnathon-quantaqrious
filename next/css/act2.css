@@ -1,0 +1,68 @@
+/* ============================================================
+   Act 2 "Lock it" — scoped under .act2.
+   Uses the tokens and primitives in style.css; only adds what
+   this act needs (stage charts, equation table, small lines).
+   ============================================================ */
+
+.act2 .a2-stage { touch-action: manipulation; }
+.act2 .a2-lat { transition: opacity .5s var(--ease); }
+.act2 .a2-lat:focus-visible { outline: 2px solid var(--lock); outline-offset: -2px; border-radius: 14px; }
+
+/* the stage morphs into two stacked charts on step 6 */
+.act2 .a2-charts {
+  position: absolute; inset: 14px 14px 40px; display: grid; grid-template-rows: 1fr 1fr; gap: 14px;
+  opacity: 0; transform: translateY(10px); pointer-events: none;
+  transition: opacity .55s var(--ease), transform .55s var(--ease);
+}
+.act2 .a2-charts.is-on { opacity: 1; transform: none; pointer-events: auto; }
+.act2 .a2-chart { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--bg); border-radius: 10px; padding: 10px 10px 4px; }
+.act2 .a2-chart-h { margin: 0 0 4px; font-size: 13px; color: var(--ink-2); line-height: 1.35; }
+.act2 .a2-chart-h b { color: var(--ink); font-weight: 600; }
+.act2 .a2-chart-h b.lock { color: var(--lock); }
+.act2 .a2-cv { position: relative; min-height: 80px; }
+.act2 .a2-cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* small single-line readouts inside steps */
+.act2 .a2-line { font-size: 14.5px; color: var(--ink-2); margin: 10px 0; }
+.act2 .a2-line b { color: var(--ink); font-weight: 600; }
+.act2 .readout b { font-size: clamp(20px, 2.4vw, 28px); }
+.act2 .readout b sup { font-size: .55em; vertical-align: super; line-height: 0; }
+.act2 .readout b.lock { color: var(--lock); }
+.act2 .a2-warn { color: var(--bad); margin: 6px 0 0; }
+.act2 .field input[type=range] { display: block; }
+
+/* closest point score */
+.act2 .a2-score { font-size: 15.5px; margin: 14px 0; min-height: 1.6em; }
+.act2 .a2-score b { font-weight: 600; }
+.act2 .a2-dot { color: var(--ink-3); margin: 0 6px; }
+
+/* LWE equation table: compact, mono, one row per equation */
+.act2 .a2-legend { margin: 4px 0 0; font-family: var(--mono); font-size: 12.5px; }
+.act2 .a2-eq { margin: 8px 0 4px; }
+.act2 .a2-eq table { font-size: 13.5px; width: auto; min-width: 100%; }
+.act2 .a2-eq th, .act2 .a2-eq td { padding: 4px 8px; border-bottom: 1px solid var(--line); }
+.act2 .a2-eq th { font-size: 12px; color: var(--ink-3); font-weight: 500; }
+.act2 .a2-eq td.a2-b { color: var(--ink); font-weight: 600; border-left: 1px solid var(--line); }
+.act2 .a2-eq .a2-e { color: var(--lock); visibility: hidden; }
+.act2 .a2-eq.show-e .a2-e { visibility: visible; }
+.act2 .a2-eq tbody tr { transition: background-color .25s var(--ease); }
+.act2 .a2-eq tbody tr.is-used { background: var(--lock-wash); }
+.act2 .a2-eq td.a2-chk { width: 28px; text-align: center; font-weight: 700; }
+.act2 .a2-eq td.a2-chk.is-ok { color: var(--ok); animation: a2-pop .3s var(--ease); }
+.act2 .a2-eq td.a2-chk.is-bad { color: var(--bad); animation: a2-pop .3s var(--ease); }
+.act2 .a2-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@keyframes a2-pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+
+.act2 .a2-result { margin: 12px 0; min-height: 1.6em; }
+.act2 .a2-dec { margin: 10px 0 0; }
+.act2 .a2-seg-bit { margin-top: 4px; }
+
+@media (max-width: 900px) {
+  .act2 .a2-charts { inset: 10px 10px 34px; gap: 8px; }
+  .act2 .a2-chart { padding: 6px 6px 2px; }
+  .act2 .a2-chart-h { font-size: 12px; }
+}
+@media (max-width: 420px) {
+  .act2 .a2-eq th, .act2 .a2-eq td { padding: 4px 5px; }
+  .act2 .a2-eq table { font-size: 12.5px; }
+}
