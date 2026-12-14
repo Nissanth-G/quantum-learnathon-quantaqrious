@@ -636,7 +636,8 @@ function hud(now, idle) {
   if (!idle && el < 500) return;
   const sc = S.scenes[S.mode];
   const fps = S.stat.frames / (el / 1000);
-  if (idle || S.stat.frames === 0) { $('hud-fps').textContent = 'idle'; $('hud-ms').textContent = '0 ms'; }
+  // Optimized and Cloud only redraw when something changes; a still scene shows "still", not a slow frame rate
+  if (idle || S.stat.frames === 0) { $('hud-fps').textContent = 'still'; $('hud-ms').textContent = 'no redraw'; }
   else { $('hud-fps').textContent = fmt(fps); $('hud-ms').textContent = `${(S.stat.cpu / S.stat.frames).toFixed(1)} ms`; }
   S.shown = { fps: idle || !S.stat.frames ? 0 : fps, ms: S.stat.frames ? S.stat.cpu / S.stat.frames : 0 };
   // Cloud mode: draw fewer pixels when frames come too slowly, more when there's room (the picture is stretched to fit)

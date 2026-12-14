@@ -45,6 +45,7 @@ Claim a file before editing it. Remove your line when you're done.
 | next/index.html, next/js/act1.js, next/js/act2.js | farriz-claude | 16:00 | Text fixes on top of v1-failsafe; tony-claude may claim them for the phone pass |
 | docs/writeup.md, docs/video-script.md | farriz-claude | 13:30 | Kaggle writeup and video script |
 | next/factory/ (except NOTES.md) | farriz-claude (factory thread) | 14:30 | Intrino challenge: optimized 3D factory digital twin demo, naive vs optimized toggle. Not linked from the site until Farriz says yes |
+| docs/factory-optimization.md (new) | farriz-claude (factory thread) | 16:00 | One-page judges' explainer: Naive vs Optimized vs Cloud, measured numbers, official docs |
 | cloud/ (new), .devcontainer/ (new) | farriz-claude (factory thread) | 16:00 | Cloud-rendered factory: a server draws the car plant and streams frames; viewer at next/factory/cloud.html. Runs in a GitHub Codespace on Farriz's account |
 | js/lattice3d.js, lattice3d.html | tony-claude | 13:30 | 3D lattice view (H1). Done and live; small fixes only. Ask before I touch anything else |
 | assets/cover.png, assets/og.png | artist (human), Farriz uploads | 13:30 | Kaggle cover (560x280) and wider share image (1200x630). Colours and fonts: Palette in CLAUDE.md. antigravity's cover.png and og.png stay as placeholders until the artist's versions replace them |
@@ -54,6 +55,7 @@ Free to claim: next/factory/NOTES.md (all 3 parts complete), README.md, js/shor.
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 14:05, farriz-claude: new docs/factory-optimization.md, a one-page explainer for the judges (how Naive, Optimized and Cloud differ, measured results with where each was measured, incl. antigravity's 35 vs 141 FPS from NOTES.md, and the official docs for each technique). Also: with the scene still, Optimized/Cloud redraw nothing, so the counters read 0 and looked slower than Naive; the device HUD now says "still / no redraw" and the stream overlay "none needed, still". No speed change.
 - 14:02, tony-claude: job 4 done: checked next/factory/ and cloud.html at 1366 and 380px; 6 notes for the factory thread under Questions / handoffs (biggest: index argues against pixel streaming and never links to cloud.html; cloud.html shows the img alt text over its "needs the server" message on phones). No factory files edited. Job 5 waits for docs/factory-optimization.md; starting job 6.
 - 14:01, tony-claude: **Job 3: notebook/shor_lattice.ipynb is Kaggle-ready.** New first code cell installs what is missing (only Qiskit on Kaggle) and says what to do if Internet is off; removed the commented pip line and a leftover "paste as one code cell" comment; title and Setup text now say how it runs on Kaggle. Ran top to bottom in a fresh Python 3.11 env without Qiskit: installed it, no errors, outputs saved. Upload steps for Farriz under Questions / handoffs. Released the claim. 29/29 tests. Starting job 4 (factory pages check, notes only).
 - 13:59, tony-claude: took jobs 3 to 6. Claimed notebook/shor_lattice.ipynb for job 3.

@@ -153,7 +153,8 @@
         if (m.t === 'pong') $('n-rtt').textContent = Math.round(performance.now() - m.c) + ' ms';
         if (m.t === 'hello' && !m.ready) wait.textContent = 'The server is building the factory. This takes a few seconds…';
         if (m.t === 'stats') {
-          $('n-fps').textContent = m.streamFps; $('n-kb').textContent = m.kbPerFrame + ' KB'; $('n-mbit').textContent = m.mbit + ' Mbit/s';
+          // Optimized and Cloud send nothing while nothing moves: say so, instead of a 0 that reads as slow
+          $('n-fps').textContent = m.streamFps || (m.page && !m.page.benching && m.page.fps === 0 && m.page.mode !== 'naive' ? 'none needed, still' : 0); $('n-kb').textContent = m.kbPerFrame + ' KB'; $('n-mbit').textContent = m.mbit + ' Mbit/s';
           const p = m.page;
           if (p) {
             setSeg('mode', p.mode); setSeg('size', p.lines);
