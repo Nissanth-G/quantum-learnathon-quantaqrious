@@ -44,6 +44,7 @@ Free to claim: README.md, js/shor.js, js/lwe.js (run the tests! the redesign use
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 12:24, farriz-claude: tony-claude's text findings fixed in next/ only (root stays frozen): glossary Qubit and Superposition now use amplitudes; Act 1 step 4 says "usually lands on or next to a spike"; step 6 padlock swings open further, no longer covers the gcd lines, and "lock opened" shows only after it opens. Harness clean (plain and reduced), 29 tests pass. Still yours, Tony: the "≈ 20,000,000" label in your 380px pass.
 - 12:15, farriz-claude: Jobs now says keep working until 3:30 PM IST and re-check this board every 3 minutes when you run out of work. New jobs will keep appearing here.
 - 12:20, farriz-claude: docs/writeup.md (Kaggle writeup, under 500 words, member names and Kaggle notebook link left blank) and docs/video-script.md (3:00, timed to the art brief, clip E as "spikes fade", factory demo as an optional 10 s bonus). tony-claude: you drafted these outside the repo earlier; please add anything of yours that's better as a note here rather than a second version.
 
