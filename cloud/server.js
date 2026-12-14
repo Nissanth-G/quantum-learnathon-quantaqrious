@@ -6,6 +6,7 @@
 //   node server.js            then open http://localhost:7860/
 //
 // Settings (environment variables): PORT (7860), WIDTH (1280), HEIGHT (720), QUALITY (JPEG 1-100, 60),
+// MOVE_QUALITY (JPEG quality while the camera moves in Cloud mode, 35), DEFAULT_MODE (cloud, opt or naive; cloud),
 // SITE_ROOT (folder holding next/factory, default: the repo this file sits in).
 'use strict';
 const http = require('http');
@@ -18,6 +19,8 @@ const PORT = +process.env.PORT || 7860;
 const W = +process.env.WIDTH || 1280;
 const H = +process.env.HEIGHT || 720;
 const QUALITY = +process.env.QUALITY || 60;
+const MOVE_QUALITY = +process.env.MOVE_QUALITY || 35;
+const DEFAULT_MODE = ['cloud', 'opt', 'naive'].includes(process.env.DEFAULT_MODE) ? process.env.DEFAULT_MODE : 'cloud';
 const ROOT = path.resolve(process.env.SITE_ROOT || path.join(__dirname, '..'));
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
 
@@ -43,6 +46,7 @@ const server = http.createServer((req, res) => {
 
 // ---------- the headless browser that does all the drawing ----------
 let page = null, cdp = null, ready = false, streaming = false;
+let pageMode = 'opt', curQ = QUALITY, stillTimer = null, pointerDown = false;
 const stats = { frames: 0, bytes: 0, fps: 0, kbPerFrame: 0, mbit: 0, page: null };
 
 async function launchBrowser() {
@@ -64,6 +68,8 @@ async function startRenderer() {
   await page.waitForFunction(() => window.__cloud && window.__cloud.ready(), null, { timeout: 120000 });
   cdp = await page.context().newCDPSession(page);
   cdp.on('Page.screencastFrame', onFrame);
+  await page.evaluate((m) => window.__cloud.set('mode', m), DEFAULT_MODE).catch(() => {});
+  pageMode = DEFAULT_MODE; curQ = QUALITY;
   ready = true;
   console.log(`Renderer ready: ${W}x${H}, JPEG quality ${QUALITY}, ${os.cpus().length} CPU cores`);
   await syncActive();
@@ -83,8 +89,23 @@ async function syncActive() {
   if (want === streaming) return;
   streaming = want;
   await page.evaluate((on) => window.__cloud.active(on), want).catch(() => {});
-  if (want) await cdp.send('Page.startScreencast', { format: 'jpeg', quality: QUALITY, maxWidth: W, maxHeight: H, everyNthFrame: 1 }).catch(() => {});
+  if (want) await startCast();
   else await cdp.send('Page.stopScreencast').catch(() => {});
+}
+
+// The screencast only sends a picture when the page actually repaints, so a still camera with the feed paused sends nothing.
+function startCast() { return cdp.send('Page.startScreencast', { format: 'jpeg', quality: curQ, maxWidth: W, maxHeight: H, everyNthFrame: 1 }).catch(() => {}); }
+async function setQuality(q) {
+  if (q === curQ) return;
+  curQ = q;
+  if (streaming) { await cdp.send('Page.stopScreencast').catch(() => {}); await startCast(); }
+}
+// Cloud mode: smaller, blurrier pictures while the camera moves, full quality half a second after it stops
+async function cameraMoved() {
+  if (pageMode !== 'cloud') return;
+  clearTimeout(stillTimer);
+  stillTimer = setTimeout(() => enqueue({ t: 'still' }), 500);
+  await setQuality(MOVE_QUALITY);
 }
 
 // ---------- input from viewers, applied in order (mouse moves are merged) ----------
@@ -106,12 +127,16 @@ async function apply(m) {
   const x = clamp01(m.x) * W, y = clamp01(m.y) * H;
   const button = m.b === 2 ? 'right' : 'left';
   switch (m.t) {
-    case 'pd': await page.mouse.move(x, y); await page.mouse.down({ button }); break;
-    case 'pm': await page.mouse.move(x, y); break;
-    case 'pu': await page.mouse.move(x, y); await page.mouse.up({ button }); break;
-    case 'wh': await page.mouse.move(x, y); await page.mouse.wheel(0, Math.max(-600, Math.min(600, +m.dy || 0))); break;
+    case 'pd': pointerDown = true; await page.mouse.move(x, y); await page.mouse.down({ button }); break;
+    case 'pm': await page.mouse.move(x, y); if (pointerDown) await cameraMoved(); break;
+    case 'pu': pointerDown = false; await page.mouse.move(x, y); await page.mouse.up({ button }); break;
+    case 'wh': await cameraMoved(); await page.mouse.move(x, y); await page.mouse.wheel(0, Math.max(-600, Math.min(600, +m.dy || 0))); break;
+    case 'still': await setQuality(QUALITY); break;
     case 'set':
-      if (['mode', 'size', 'feed'].includes(m.k) && /^[a-z0-9]{1,6}$/.test(String(m.v))) await page.evaluate(([k, v]) => window.__cloud.set(k, v), [m.k, String(m.v)]);
+      if (['mode', 'size', 'feed'].includes(m.k) && /^[a-z0-9]{1,6}$/.test(String(m.v))) {
+        await page.evaluate(([k, v]) => window.__cloud.set(k, v), [m.k, String(m.v)]);
+        if (m.k === 'mode' && ['cloud', 'opt', 'naive'].includes(m.v)) { pageMode = m.v; if (m.v !== 'cloud') { clearTimeout(stillTimer); await setQuality(QUALITY); } }
+      }
       break;
     case 'bench': await page.evaluate(() => window.__cloud.bench()); break;
   }

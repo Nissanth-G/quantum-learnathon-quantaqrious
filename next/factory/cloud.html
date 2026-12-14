@@ -49,6 +49,7 @@
           <h1 class="f-h1">The factory, drawn in the cloud.</h1>
           <p class="lede">A server draws the whole car plant and sends you pictures, like a video call. Your phone or laptop does no 3D work at all: it shows the pictures and sends your taps, drags and zooms back. Everything you see, including the numbers in the top-left box, is worked out on the server.</p>
           <p class="small f-note">Layout inspired by publicly published car-plant layouts. All names and numbers are simulated.</p>
+          <p class="small f-note">Cloud mode works like far-view mods in block games: nearby machines get full detail, far ones become simple blocks, and anything past the haze or off screen isn't drawn at all. The server draws fewer pixels when it falls behind, and sends lighter pictures while you move.</p>
         </div>
       </div>
     </section>
@@ -61,7 +62,8 @@
             <p class="seg-label">How the server draws it</p>
             <div class="seg" id="mode" role="group" aria-label="How the server draws it">
               <button type="button" data-v="naive" aria-pressed="false">Naive</button>
-              <button type="button" data-v="opt" aria-pressed="true">Optimized</button>
+              <button type="button" data-v="opt" aria-pressed="false">Optimized</button>
+              <button type="button" data-v="cloud" aria-pressed="true">Cloud</button>
             </div>
           </div>
           <div>
@@ -70,6 +72,8 @@
               <button type="button" data-v="4" aria-pressed="false">4 lines</button>
               <button type="button" data-v="8" aria-pressed="true">8 lines</button>
               <button type="button" data-v="16" aria-pressed="false">16 lines</button>
+              <button type="button" data-v="32" aria-pressed="false">32 lines</button>
+              <button type="button" data-v="64" aria-pressed="false">Giant · 64</button>
             </div>
           </div>
           <div>
@@ -89,6 +93,7 @@
             <div class="c-hide">Size of each picture <b id="n-kb">–</b></div>
             <div class="c-hide">Data to you <b id="n-mbit">–</b></div>
             <div>Round trip <b id="n-rtt">–</b></div>
+            <div class="c-hide">Drawn at <b id="n-res">–</b></div>
             <div class="c-you">3D work on your device: none</div>
           </div>
           <div class="c-zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button></div>
@@ -97,6 +102,7 @@
         <div class="f-under"><div class="actions">
           <button type="button" class="btn lock" id="bench">Measure both on the server</button>
           <span class="small" id="bench-out">Flies the same 5-second path in each mode, on the server.</span>
+            <span class="small" id="big-note" hidden>Naive and the speed test are off at 32 and 64 lines: at 32 lines Naive needs about 37,000 draw calls and 8 million triangles, which froze our 4-core server.</span>
         </div></div>
         <div class="c-server" id="server-box" hidden>
           <input id="server-url" type="url" placeholder="Paste the server link, for example https://name-7860.app.github.dev" aria-label="Cloud server link">
@@ -150,8 +156,12 @@
           $('n-fps').textContent = m.streamFps; $('n-kb').textContent = m.kbPerFrame + ' KB'; $('n-mbit').textContent = m.mbit + ' Mbit/s';
           const p = m.page;
           if (p) {
-            setSeg('mode', p.mode); setSeg('size', p.lines); setSeg('feed', p.feed ? 'on' : 'off');
-            $('bench').disabled = p.benching;
+            setSeg('mode', p.mode); setSeg('size', p.lines);
+            const big = p.lines > 16; // the server won't draw Naive this big: it would freeze for everyone
+            document.querySelector('#mode button[data-v="naive"]').disabled = big;
+            $('big-note').hidden = !big;
+            $('n-res').textContent = Math.round((p.res || 1) * 100) + '% size'; setSeg('feed', p.feed ? 'on' : 'off');
+            $('bench').disabled = p.benching || big;
             if (p.benching) $('bench-out').textContent = 'Measuring on the server…';
             else if (p.benchSum) $('bench-out').textContent = p.benchSum + (p.bench ? ' ' + p.bench.map((r) => (r.mode === 'naive' ? 'Naive' : 'Optimized') + ': ' + Math.round(r.fps) + ' fps on the server').join(', ') + '.' : '');
           }

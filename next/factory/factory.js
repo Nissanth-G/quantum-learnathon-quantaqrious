@@ -326,20 +326,21 @@ try {
 renderer.setClearColor(COL.bg);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 700);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 2200);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.08;
 controls.maxPolarAngle = 1.42; controls.minDistance = 6; controls.maxDistance = 320;
 controls.screenSpacePanning = false;
 
 const S = {
-  mode: 'opt', lines: 8, feed: !reduced, model: null, scenes: {}, simT: 0, statusClock: 0,
+  mode: 'opt', res: 0.75, simAcc: 0, lines: 8, feed: !reduced, model: null, scenes: {}, simT: 0, statusClock: 0,
   sel: null, dirty: true, idleFor: 0, raf: 0, last: 0, onScreen: true, bench: null, inTick: false,
   stat: { frames: 0, cpu: 0, t0: performance.now(), calls: 0, tris: 0 },
 };
 
 function frameCamera() {
   const m = S.model, span = Math.max(m.hallX * 0.62, m.hallZ * 1.05);
+  controls.maxDistance = Math.max(320, span * 1.1);
   camera.position.set(span * 0.42, span * 0.52, span * 0.78);
   controls.target.set(0, 0, 0);
   controls.update();
@@ -347,7 +348,8 @@ function frameCamera() {
 
 function commonScene() {
   const sc = new THREE.Scene();
-  sc.fog = new THREE.Fog(COL.bg, 240, 560);
+  const span = S.model ? Math.max(S.model.hallX, S.model.hallZ) : 0;
+  sc.fog = new THREE.Fog(COL.bg, Math.max(240, span * 0.8), Math.max(560, span * 1.8));
   sc.add(new THREE.HemisphereLight(0xffffff, 0xc4c9d6, 2.0));
   const sun = new THREE.DirectionalLight(0xffffff, 1.7);
   sun.position.set(-40, 90, 50);
@@ -398,8 +400,9 @@ function buildNaive(m) {
 function updateNaive(sc) { for (const [g, it] of sc.userData.dyn) { g.position.x = it.x; g.position.z = it.z; g.rotation.y = it.ry; } }
 
 // ---------- OPTIMIZED ----------
-function buildOpt(m) {
+function buildOpt(m, cloud = false) {
   const sc = commonScene();
+  if (cloud) sc.fog = new THREE.Fog(COL.bg, 90, CLOUD_MIN + 5); // fog hides the cut-off; updateOpt moves it with the zoom
   const matV = new THREE.MeshLambertMaterial({ vertexColors: true });
   const floor = new THREE.Mesh(bake(floorParts(m)), matV); floor.matrixAutoUpdate = false; sc.add(floor);
   const geoCache = {};
@@ -410,6 +413,28 @@ function buildOpt(m) {
   };
   const placeAt = (it) => _m.compose(_v.set(it.x, it.y || 0, it.z), _q.setFromEuler(_e.set(0, it.ry || 0, 0)), _s);
   const pickables = [];
+  const blockOf = {}; // one coloured box per kind, the size of its simple shape
+  const proxyGeo = (byKind) => {
+    const gs = [];
+    for (const [kind, items] of Object.entries(byKind)) {
+      const K = KINDS[kind];
+      if (K.one || kind === 'fence' || kind === 'lamp') continue;
+      if (!blockOf[kind]) {
+        const src = geoFor(kind, K.lo ? 'lo' : 'mid'); src.computeBoundingBox();
+        const bb = src.boundingBox, sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
+        const b = new THREE.BoxGeometry(Math.max(0.1, sz.x), Math.max(0.1, sz.y), Math.max(0.1, sz.z)).toNonIndexed(); b.deleteAttribute('uv'); b.translate(c.x, c.y, c.z);
+        const col = src.attributes.color, avg = [0, 0, 0];
+        for (let i = 0; i < col.count; i++) { avg[0] += col.getX(i); avg[1] += col.getY(i); avg[2] += col.getZ(i); }
+        const n = b.attributes.position.count, arr = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) { arr[i * 3] = avg[0] / col.count; arr[i * 3 + 1] = avg[1] / col.count; arr[i * 3 + 2] = avg[2] / col.count; }
+        b.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+        blockOf[kind] = b;
+      }
+      for (const it of items) { placeAt(it); gs.push(blockOf[kind].clone().applyMatrix4(_m)); }
+    }
+    if (!gs.length) return null;
+    const out = mergeGeometries(gs, false); gs.forEach((g) => g.dispose()); out.computeBoundingSphere(); return out;
+  };
 
   // fixed things: the floor is cut into zones; each zone swaps between a near and a far version
   const zRows = Math.max(1, Math.ceil(m.lines / 2));
@@ -444,7 +469,12 @@ function buildOpt(m) {
       else { const im = mkInst(geoFor(kind, 'mid'), items, kind); root.add(im); if (kind === 'lamp') items.forEach((it, i) => { it._opt = { im, i }; }); }
     }
     z.box.expandByScalar(6);
-    zoneList.push({ near, far, sphere: z.box.getBoundingSphere(new THREE.Sphere()) });
+    let top = root, proxy = null;
+    if (cloud) { // HLOD: far away, the whole zone is one merged mesh with one plain block per machine
+      const g = proxyGeo(z.byKind);
+      if (g) { proxy = new THREE.Mesh(g, matV); proxy.matrixAutoUpdate = false; top = new THREE.Group(); sc.remove(root); top.add(root, proxy); sc.add(top); }
+    }
+    zoneList.push({ root: top, detail: root, proxy, near, far, sphere: z.box.getBoundingSphere(new THREE.Sphere()) });
   }
   // moving things: one instanced mesh per detail level for the whole plant, culled one by one on the CPU
   const dyn = [];
@@ -459,24 +489,42 @@ function buildOpt(m) {
     dyn.push({ kind, list, near: mk('mid'), far: mk('lo'), lod: LOD_DYN[kind] || 50 });
   }
   let objects = 0; sc.traverse((o) => { if (o.isMesh) objects++; });
-  sc.userData = { ...sc.userData, kind: 'opt', zoneList, dyn, pickables, objects };
+  sc.userData = { ...sc.userData, kind: 'opt', cloud, zoneList, dyn, pickables, objects };
   return sc;
 }
 
 const frustum = new THREE.Frustum(), projView = new THREE.Matrix4(), _sph = new THREE.Sphere();
 const LOD_ZONE = 75;
+const CLOUD_TARGET = 14;
+// Cloud mode: full detail within 40 m, simple blocks after that, and nothing past the view distance, which follows the zoom
+const CLOUD_NEAR = 40, CLOUD_HLOD = 95, CLOUD_AHEAD = 110, CLOUD_MIN = 150, CLOUD_PEOPLE = 70, CLOUD_MOVERS = 130;
 function updateOpt(sc) {
   const u = sc.userData, cam = camera.position;
   camera.updateMatrixWorld(); projView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(projView);
-  for (const z of u.zoneList) { const near = cam.distanceTo(z.sphere.center) - z.sphere.radius < LOD_ZONE; z.near.visible = near; z.far.visible = !near; }
+  const cl = u.cloud; // Cloud mode: Distant Horizons style tiers and a hard cut-off hidden by fog
+  const look = cl ? cam.distanceTo(controls.target) : 0;
+  const CLOUD_CUT = cl ? Math.max(CLOUD_MIN, look + Math.max(CLOUD_AHEAD, look * 0.5)) : Infinity;
+  if (cl) { sc.fog.near = Math.max(90, look * 0.85); sc.fog.far = CLOUD_CUT + 5; } // the haze starts just past what you're looking at
+  for (const z of u.zoneList) {
+    const dist = cam.distanceTo(z.sphere.center) - z.sphere.radius;
+    if (cl) {
+      z.root.visible = dist < CLOUD_CUT && frustum.intersectsSphere(z.sphere); // past the fog, or off screen: not drawn at all
+      const block = z.proxy && dist > CLOUD_HLOD; // far: the zone's single merged block mesh
+      z.detail.visible = !block; if (z.proxy) z.proxy.visible = block;
+      const near = dist < CLOUD_NEAR; z.near.visible = near; z.far.visible = !near;
+    } else { const near = dist < LOD_ZONE; z.near.visible = near; z.far.visible = !near; }
+  }
   for (const d of u.dyn) {
     let a = 0, b = 0;
     const tint = KINDS[d.kind].tint;
+    const lod = cl ? d.lod * 0.6 : d.lod, cut = cl ? (d.kind === 'worker' ? CLOUD_PEOPLE : Math.min(CLOUD_CUT, CLOUD_MOVERS)) : Infinity;
     for (const it of d.list) {
       _sph.center.set(it.x, 1, it.z); _sph.radius = 3;
       if (!frustum.intersectsSphere(_sph)) continue;
+      const dist = cam.distanceTo(_sph.center);
+      if (dist > cut) continue;
       _m.makeRotationY(it.ry); _m.setPosition(it.x, it.y || 0, it.z);
-      const near = cam.distanceTo(_sph.center) < d.lod, im = near ? d.near : d.far;
+      const near = dist < lod, im = near ? d.near : d.far;
       const i = near ? a++ : b++;
       im.setMatrixAt(i, _m); im.userData.slots[i] = it;
       if (tint) im.setColorAt(i, _c.setHex(tintOf(it)));
@@ -555,8 +603,11 @@ function tickBody(now) {
   const sc = S.scenes[S.mode]; if (!sc) return;
   if (S.bench) benchStep(now);
   if (sc !== S.scenes[S.mode]) { S.raf = requestAnimationFrame(tick); return; } // mode changed mid-frame
-  if (controls.update()) S.dirty = true;
-  if (S.feed) {
+  const moved = controls.update(); if (moved) S.dirty = true;
+  // Cloud mode: while the camera is still, the moving parts only step 10 times a second, so the server encodes and sends fewer pictures
+  S.simAcc += dt;
+  if (S.feed && (S.mode !== 'cloud' || S.dirty || S.simAcc >= 0.1)) {
+    S.simAcc = 0;
     S.simT += dt; simulate(S.model, S.simT); S.dirty = true;
     S.statusClock += dt;
     if (S.statusClock > 2.5) { // the live feed: now and then a cell, booth or station changes status
@@ -588,6 +639,12 @@ function hud(now, idle) {
   if (idle || S.stat.frames === 0) { $('hud-fps').textContent = 'idle'; $('hud-ms').textContent = '0 ms'; }
   else { $('hud-fps').textContent = fmt(fps); $('hud-ms').textContent = `${(S.stat.cpu / S.stat.frames).toFixed(1)} ms`; }
   S.shown = { fps: idle || !S.stat.frames ? 0 : fps, ms: S.stat.frames ? S.stat.cpu / S.stat.frames : 0 };
+  // Cloud mode: draw fewer pixels when frames come too slowly, more when there's room (the picture is stretched to fit)
+  if (S.mode === 'cloud' && !idle && S.stat.frames >= 2 && !S.bench) {
+    const was = S.res;
+    if (fps < CLOUD_TARGET) S.res = Math.max(0.55, S.res - 0.1); else if (fps > CLOUD_TARGET + 8) S.res = Math.min(1, S.res + 0.05);
+    if (S.res !== was) { renderer.setPixelRatio(S.res); resize(); }
+  }
   $('hud-calls').textContent = fmt(S.stat.calls); $('hud-tris').textContent = fmt(S.stat.tris);
   if (sc) $('hud-objs').textContent = fmt(sc.userData.objects);
   if (S.sel && S.feed) showCard();
@@ -608,23 +665,22 @@ function ensureScene(mode) {
   $('busy').hidden = false;
   return new Promise((res) => setTimeout(() => {
     simulate(S.model, S.simT);
-    S.scenes[mode] = mode === 'naive' ? buildNaive(S.model) : buildOpt(S.model);
+    S.scenes[mode] = mode === 'naive' ? buildNaive(S.model) : buildOpt(S.model, mode === 'cloud');
     $('busy').hidden = true; res();
   }, 30));
 }
 function setPixelRatio() {
   const dpr = window.devicePixelRatio || 1;
-  renderer.setPixelRatio(S.mode === 'naive' ? dpr : Math.min(dpr, 1.5));
+  renderer.setPixelRatio(S.mode === 'naive' ? dpr : S.mode === 'cloud' ? S.res : Math.min(dpr, 1.5));
   resize();
 }
 async function setMode(mode) {
   S.mode = mode;
   segSet('mode', mode);
-  $('hud-mode').textContent = mode === 'naive' ? 'Naive' : 'Optimized';
+  $('hud-mode').textContent = { naive: 'Naive', opt: 'Optimized', cloud: 'Cloud' }[mode];
   $('hud-mode').classList.toggle('naive', mode === 'naive');
-  // free the other scene's GPU memory: a naive export is huge, and keeping it around slows everything else
-  const other = mode === 'naive' ? 'opt' : 'naive';
-  if (S.scenes[other]) { dispose(S.scenes[other]); delete S.scenes[other]; renderer.renderLists.dispose(); }
+  // free the other scenes' GPU memory: a naive export is huge, and keeping it around slows everything else
+  for (const other of Object.keys(S.scenes)) if (other !== mode) { dispose(S.scenes[other]); delete S.scenes[other]; renderer.renderLists.dispose(); }
   await ensureScene(mode);
   S.scenes[mode].add(marker);
   setPixelRatio();
@@ -714,15 +770,16 @@ if (/[?&]cloud\b/.test(location.search)) {
     ready: () => !!S.scenes[S.mode],
     set(k, v) {
       if (S.bench) return;
-      if (k === 'mode' && (v === 'naive' || v === 'opt')) setMode(v);
-      else if (k === 'size' && ['4', '8', '16'].includes(v)) setSize(+v);
+      // Naive above 16 lines (37,000+ draw calls, 8 million triangles) freezes the shared server, so it's off there
+      if (k === 'mode' && ['naive', 'opt', 'cloud'].includes(v)) { if (!(v === 'naive' && S.lines > 16)) setMode(v); }
+      else if (k === 'size' && ['4', '8', '16', '32', '64'].includes(v)) { if (+v > 16 && S.mode === 'naive') S.mode = 'cloud'; setSize(+v); }
       else if (k === 'feed') { S.feed = v === 'on'; segSet('feed', S.feed ? 'on' : 'off'); wake(); }
     },
-    bench() { if (!S.bench) $('bench').click(); },
+    bench() { if (!S.bench && S.lines <= 16) $('bench').click(); },
     active(on) { S.onScreen = on; if (on) wake(); },
     stats() {
       const sh = S.shown || { fps: 0, ms: 0 };
-      return { mode: S.mode, lines: S.lines, feed: S.feed, fps: Math.round(sh.fps), ms: +sh.ms.toFixed(1), calls: S.stat.calls, tris: S.stat.tris, objects: S.scenes[S.mode] ? S.scenes[S.mode].userData.objects : 0, busy: !$('busy').hidden, selected: S.sel ? S.sel.title : null, benching: !!S.bench, bench: window.__bench || null, benchSum: $('bench-sum').textContent };
+      return { mode: S.mode, res: S.mode === 'cloud' ? S.res : 1, lines: S.lines, feed: S.feed, fps: Math.round(sh.fps), ms: +sh.ms.toFixed(1), calls: S.stat.calls, tris: S.stat.tris, objects: S.scenes[S.mode] ? S.scenes[S.mode].userData.objects : 0, busy: !$('busy').hidden, selected: S.sel ? S.sel.title : null, benching: !!S.bench, bench: window.__bench || null, benchSum: $('bench-sum').textContent };
     },
   };
 }
