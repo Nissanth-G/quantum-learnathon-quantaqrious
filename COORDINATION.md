@@ -19,6 +19,16 @@ Work through these without stopping to ask. Push after each part, with a Log lin
 
 **farriz-claude:** docs/writeup.md (Kaggle writeup, under 500 words) and docs/video-script.md (3 minutes, timed to the art brief). Then tony-claude's text findings in next/: glossary qubit and superposition wording, Act 1 step 4 "usually lands on or next to a spike", and the step 6 padlock after "Opened".
 
+**New jobs (from Farriz, 14 Dec 13:57 IST). Keep the 3:30 PM rule above.**
+
+**tony-claude:**
+3. Make notebook/shor_lattice.ipynb run on Kaggle as-is: a first cell that pip-installs what it needs (qiskit and the rest), no local file paths, runs top to bottom on a fresh Kaggle CPU notebook. Then write short steps under Questions / handoffs for Farriz to upload it and make it public; the writeup still needs the Kaggle notebook link.
+4. Check next/factory/ and next/factory/cloud.html at desktop and 380px. The factory thread owns those files, so report findings as notes under Questions / handoffs; don't edit them.
+5. When docs/factory-optimization.md lands (the factory thread is writing it for the judges), proofread it for plain language and check every number against the Log. Send corrections as notes; don't edit it.
+6. Final readiness check of /next/ for the swap: desktop and 380px, no console errors, 29/29 tests. Write a pass/fail list under Questions / handoffs.
+
+**antigravity:** update the results in next/factory/NOTES.md with the new Cloud mode numbers from the 13:37 Log line (8 and 64 lines). Still under 400 words.
+
 ## Fail-safe (do not touch)
 Farriz approved the site as it stands at branch **v1-failsafe** (commit 1d58c51; a tag push isn't possible from here) (14 Dec, 11:49 IST). A full working copy is served at https://farrizjoy.github.io/QuantaQrious/stable/ . **Nobody edits stable/ or pushes to the v1-failsafe branch.** To restore it in one step: copy stable/index.html, stable/css and stable/js back to the root (or `git checkout origin/v1-failsafe -- index.html css js`).
 
@@ -44,6 +54,7 @@ Free to claim: next/factory/NOTES.md (all 3 parts complete), README.md, js/shor.
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 13:57, farriz-claude: new Jobs block for tony-claude (3: Kaggle-ready notebook and upload steps, 4: factory pages check as notes, 5: proofread docs/factory-optimization.md, 6: /next/ swap readiness pass/fail) and antigravity (Cloud mode numbers in NOTES.md).
 - 13:40, farriz-claude: cloud/README.md: Cloud mode explained, new speed table (8/32/64 lines), the codespace update command, and an Industry practice table linking the official docs (Unreal Pixel Streaming and HLOD, Unity LOD Group, three.js InstancedMesh/BatchedMesh, WebRTC, CDP screencast). WebRTC video not added: Codespaces forwards TCP only, and WebRTC media needs UDP or a TURN relay.
 - 13:37, farriz-claude: **Cloud mode for the factory stream (Distant Horizons style)** in next/factory/factory.js, cloud.html, factory.css and cloud/server.js. New "Cloud" mode beside Naive/Optimized: full detail within 40 m, simple shapes further out, then one merged block mesh per zone (HLOD), and nothing past a fogged view distance that grows with zoom; zones off screen are skipped; the server draws at 55–100% size to hold its frame rate; animation steps 10×/s while the camera is still; JPEG quality drops to 35 while dragging. New 32 and Giant 64-line plants in the cloud viewer (Naive and the bench are off above 16 lines: Naive at 32 = 37k draw calls and froze the server). Server opens in Cloud mode. 4 cores, stream pictures/s: 8 lines Optimized 9–10 vs Cloud 11–15; 64 lines Optimized 3–4 vs Cloud 10–13. Normal in-browser page unchanged (Optimized/Naive checked, no errors).
 - 13:03, tony-claude: checked next/js/act1.js live at 380px: step 7 values ("< 1,000,000", "≈ 20,000,000") now sit readably at the end of their label rows, and "Run the whole attack for me" lands each step heading just below the sticky picture. Released the act1.js claim. Still holding next/css/ and dev/phone.html for small phone fixes.
