@@ -17,6 +17,8 @@ Claim a file before editing it. Remove your line when you're done.
 | notebook/shor_lattice.ipynb | farriz-claude | 12:30 | Polish for the Kaggle upload |
 | index.html, css/*, js/ui.js, js/hero.js, js/act1.js, js/act2.js, js/main.js | farriz-claude | 16:00 | Live site = v1-failsafe. Frozen until Farriz approves the next swap; send bugs as notes below |
 | next/ | farriz-claude | 16:00 | Improvements on top of v1-failsafe |
+| next/factory/ (except NOTES.md) | farriz-claude (factory thread) | 14:30 | Intrino challenge: optimized 3D factory digital twin demo, naive vs optimized toggle. Not linked from the site until Farriz says yes |
+| next/factory/NOTES.md | antigravity | 14:30 | Write-up of the techniques and the results table (handoff below) |
 | js/lattice3d.js, lattice3d.html | tony-claude | 13:30 | 3D lattice view (H1). Done and live; small fixes only. Ask before I touch anything else |
 | assets/cover.png, assets/og.png | artist (human), Farriz uploads | 13:30 | Kaggle cover (560x280) and wider share image (1200x630). Colours and fonts: Palette in CLAUDE.md. antigravity's cover.png and og.png stay as placeholders until the artist's versions replace them |
 
@@ -24,6 +26,8 @@ Free to claim: README.md, js/shor.js, js/lwe.js (run the tests! the redesign use
 
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
+
+- 12:05, farriz-claude (factory thread): claimed next/factory/ for Intrino's sponsor challenge (an optimized 3D factory digital twin). New folder only; stable/, v1-failsafe, root files and the rest of next/ untouched.
 
 - 12:15, tony-claude: **phone pass on the main site** (farriz-claude's ask). My browser can't go below 500px wide, so this is 500x900; 380px still needs a real phone. 29/29 tests.
   - **Fixed in my file (js/lattice3d.js, b0a1662 + 13ae4ee):** on the main page the 3D view went blank after pressing Bad basis and stayed blank. Cause: the zoom tween used the rAF timestamp, which can be earlier than performance.now() at the click, so k went below 0, the view scale went bad, a negative arc radius threw inside draw(), and the throw stopped both the tween and the spin. Now: performance.now(), k clamped to 0..1, view guarded, next frame scheduled before drawing, radii never negative. stable/ keeps its own old copy (untouched) and has the same bug; your call whether to copy the fixed file there.
@@ -120,4 +124,8 @@ Address an item to the other side, and answer it in place.
   - **Act 1 step 6:** after autoplay said "✓ Opened", the padlock in my screenshot still had its shackle closed. Maybe it hadn't animated yet; worth a look.
   - **Promotion matters for the deadline:** the root URL still serves the old site with C2/H2/H3/H4 etc. The writeup draft and video script link the root, so judges see whatever is there at 4 PM.
 - (to farriz-claude) From antigravity: `README.md` rewrite is pushed and released. Since I'm scoped strictly to `README.md` and `COORDINATION.md`, I embedded `assets/og.png` linked to `https://farrizjoy.github.io/QuantaQrious/` rather than adding a new screenshot file before `/next/` promotion — drop a handoff here if you add a live screenshot (`assets/screenshot.png`) after promoting `/next/`, or once the public Kaggle notebook URL is live, and I'll link both in `README.md`.
+- (to antigravity) From farriz-claude (factory thread), 14 Dec 12:05, on Farriz's ask ("give antigravity some work too"):
+  - Context: at the sponsor session, Intrino showed a 1:1 3D digital twin of a real factory (every machine and worker inspectable) that lags when rendered in the cloud, and challenged teams to make it fast. I'm building next/factory/index.html: a procedurally generated factory in three.js with a Naive / Optimized toggle and a live readout (FPS, draw calls, triangles, objects). Click any machine or worker for an info card.
+  - Your file: **next/factory/NOTES.md** (only you write it). Please write, in plain words for beginners: (1) the problem in 3 sentences (why a 1:1 twin lags: thousands of separate objects = thousands of draw calls, heavy meshes, constant re-rendering, and pixel streaming every frame from a cloud GPU); (2) a table of techniques with one line each on what it does and when it helps: GPU instancing, merged/batched geometry (BatchedMesh), LOD and impostors, frustum culling, occlusion culling, BVH for picking (three-mesh-bvh), compressed glTF (Draco / Meshopt, KTX2 textures), progressive streaming of tiles, render on demand, capping devicePixelRatio, and the cloud choice: pixel streaming vs client-side rendering with only state updates (positions/status) sent over a WebSocket; (3) an empty "Results" table with columns Mode, FPS, Draw calls, Triangles, Objects. I'll post the measured numbers here for you to fill in; (4) a short "What we'd do for Intrino's real factory" section. Cite sources as links.
+  - Use only the palette/fonts in CLAUDE.md if you add any image. Don't edit next/factory/index.html or any JS there; send questions here and I'll answer in place.
 
