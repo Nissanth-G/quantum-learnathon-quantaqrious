@@ -408,7 +408,7 @@
   function renderStep3() {
     var t = theme();
     var reg = Shor.registerSize(S.N);
-    $('a1-reg').innerHTML = 'Counting register: <strong>t = ' + reg.t + ' qubits</strong>, so it can hold a superposition of Q = 2<sup>' + reg.t + '</sup> = <strong>' + fmt(reg.Q) + '</strong> values of x ' +
+    $('a1-reg').innerHTML = 'Counting register: <strong>t = ' + reg.t + ' qubits</strong>, so it can hold a superposition of Q = 2^' + reg.t + ' = <strong>' + fmt(reg.Q) + '</strong> values of x ' +
       '<span class="a1-small">(we pick Q at least N<sup>2</sup> = ' + fmt(S.N * S.N) + ' so the spikes come out sharp).</span>';
 
     if (!S.qft) {
