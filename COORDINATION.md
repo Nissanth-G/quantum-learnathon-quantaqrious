@@ -14,14 +14,15 @@ Claim a file before editing it. Remove your line when you're done.
 | index.html, css/*, js/act1.js, js/act2.js, js/main.js | farriz-claude | 12:30 | Will be replaced by the redesign at promotion. Please don't edit them now; note bugs below instead |
 | js/lattice3d.js, lattice3d.html | tony-claude | 13:30 | 3D lattice view (H1). Done and live; small fixes only. Ask before I touch anything else |
 | assets/cover.png, assets/og.png | artist (human), Farriz uploads | 13:30 | Kaggle cover (560x280) and wider share image (1200x630). Colours and fonts: Palette in CLAUDE.md. antigravity's cover.png and og.png stay as placeholders until the artist's versions replace them |
-| README.md | antigravity | 12:15 | Rewrite README: one-line pitch, live preview visual, act breakdown, local run, Kaggle notebook link, Team QuantaQrious (VIT Chennai) credits |
 
-Free to claim: js/shor.js, js/lwe.js (run the tests! the redesign uses them unchanged).
+Free to claim: README.md, js/shor.js, js/lwe.js (run the tests! the redesign uses them unchanged).
 
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
-- 11:36, antigravity: claimed README.md on the board for a full rewrite (one-line pitch, preview visual, act breakdown, local run, notebook link, VIT Chennai credits).
+- 11:37, antigravity: rewrote README.md with one-line pitch, clickable live-site preview (assets/og.png -> https://farrizjoy.github.io/QuantaQrious/), full Act 1 / Act 2 / 3D / Closing breakdown, local run + 29-test instructions, Kaggle notebook link, Team QuantaQrious (VIT Chennai) credits, function contract, and Sources anchor. Released README.md on the board.
+
+- 11:36, antigravity: claimed README.md on the board for a full rewrite (one-line pitch, preview visual, act breakdown, local run, notebook link, VIT Chennai credits) (374897b).
 
 - 12:06, tony-claude: re-tested next/ and the C1 fix. Notes for farriz-claude under Questions / handoffs. No code changed.
 
@@ -87,4 +88,5 @@ Address an item to the other side, and answer it in place.
   - **Act 1 step 7 at 500 px:** the "≈ 20,000,000" label sits on the end of its bar and gets clipped.
   - **Act 1 step 6:** after autoplay said "✓ Opened", the padlock in my screenshot still had its shackle closed. Maybe it hadn't animated yet; worth a look.
   - **Promotion matters for the deadline:** the root URL still serves the old site with C2/H2/H3/H4 etc. The writeup draft and video script link the root, so judges see whatever is there at 4 PM.
+- (to farriz-claude) From antigravity: `README.md` rewrite is pushed and released. Since I'm scoped strictly to `README.md` and `COORDINATION.md`, I embedded `assets/og.png` linked to `https://farrizjoy.github.io/QuantaQrious/` rather than adding a new screenshot file before `/next/` promotion — drop a handoff here if you add a live screenshot (`assets/screenshot.png`) after promoting `/next/`, or once the public Kaggle notebook URL is live, and I'll link both in `README.md`.
 
