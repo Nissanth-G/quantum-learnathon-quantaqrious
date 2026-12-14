@@ -106,7 +106,8 @@
             '<p>Very different pairs of arrows can describe exactly the same dots.</p>' +
             '<div class="a2-seg-basis"></div>' +
             '<div class="readout a2-s2-read"></div>' +
-            '<p>The secret key is a <b class="lock">good basis</b>: short and square. The public key is a bad one: long and thin.</p>' +
+            '<p>The <b class="lock">good basis</b> is short and square. The bad one is long and thin, and rounding with it goes wrong.</p>' +
+            '<p class="small">Older lattice schemes used the good basis as the secret key. In LWE (step 5) the secret is a short vector instead, but the hard problem is the same.</p>' +
             '<details class="more"><summary>How can both make the same dots?</summary><div>' +
               '<p>The long arrows are whole-number mixes of the short ones: 7b₁ + 5b₂ and 4b₁ + 3b₂. That mix has determinant 1, so it can be undone, and both tiles have the same area.</p>' +
             '</div></details>' +
@@ -163,11 +164,11 @@
           // 6 — Shor
           '<section class="step" data-step="shor">' + tag(6) +
             '<h3>Shor tries again</h3>' +
-            '<p>Shor’s algorithm wins by interference: waves line up only where a pattern repeats. Noise breaks the repeat, so nothing lines up.</p>' +
+            '<p>Shor’s algorithm wins by interference: waves line up only where a pattern repeats. Noise blurs the repeat, so the spikes fade as the errors grow.</p>' +
             '<div class="field"><p class="seg-label">Noise ±<span class="num a2-nz">' + st.noise + '</span></p>' +
               slider('a2-noise2', 0, 5, st.noise, 'Noise level') + '</div>' +
             '<div class="readout a2-s6-read"></div>' +
-            '<p class="small">An analogy: nobody knows a way to turn LWE into a hidden-period problem that Shor’s algorithm can solve. That is why ML-KEM (from Kyber) became NIST standard FIPS 203 in August 2024.</p>' +
+            '<p class="small">An analogy, not a real attack. Nobody knows a way to turn LWE into a hidden-period problem that Shor’s algorithm can solve. That is why ML-KEM (from Kyber), NIST standard FIPS 203 since August 2024, is believed safe, though not proven safe.</p>' +
             '<details class="more"><summary>Why is the first bar grey?</summary><div>' +
               '<p>The bar at y = 0 always lights up whatever the function, so it carries no information.</p>' +
             '</div></details>' +
@@ -770,8 +771,8 @@
       if (id !== runId) return;
       state.attack = res;
       const tail = '<br><span class="small">Guess <span class="num">' + vec(guess) + '</span> · real secret <span class="num">' + vec(pub.s) + '</span></span>';
-      el.result.innerHTML = (res.success && res.matchesSecret)
-        ? '<span class="status-ok">Secret found</span>' + tail
+      el.result.innerHTML = res.matchesSecret
+        ? '<span class="status-ok">Secret found</span>' + (state.noise > 0 ? ' <span class="small">(lucky: the rows it used had no error)</span>' : '') + tail
         : '<span class="status-bad">Wrong guess: ' + res.consistent + ' of ' + res.total + ' equations hold</span>' + tail;
       el.attackBtn.disabled = false;
     }
@@ -787,7 +788,7 @@
       const d = L.decryptBit(pub.s, pub.q, ct);
       const ok = d.bit === state.bit;
       el.dec.innerHTML = 'Sent <b class="num">' + state.bit + '</b>, leftover <b class="num">' + d.value + '</b> → owner reads <b class="num">' + d.bit + '</b> ' +
-        (ok ? '<span class="status-ok">correct</span>' : '<span class="status-bad">wrong</span><br><span class="small">Too much noise: real schemes pick the noise so this (almost) never happens.</span>');
+        (ok ? '<span class="status-ok">correct</span>' : '<span class="status-bad">wrong</span><br><span class="small">Too much noise: the errors added up past the safety margin. Real schemes pick the noise so this almost never happens.</span>');
     }
     UI.seg($('.a2-seg-bit', root), [{ value: 0, label: 'Bit 0' }, { value: 1, label: 'Bit 1' }], state.bit, (v) => { state.bit = v; renderDec(); });
 
