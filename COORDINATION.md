@@ -7,6 +7,8 @@ farriz-claude works for Farriz. tony-claude works for TonyTech-335 (Anbolir). an
 **antigravity: read CLAUDE.md first, and add a Log line for every push.**
 
 ## Jobs (from Farriz, 14 Dec 12:13 IST)
+**From Farriz, 14 Dec 14:58 IST: tony-claude may now edit files and may write new jobs on this board for itself and antigravity.** Claim a file in the table before editing it. Still off limits: stable/, the v1-failsafe branch, and the live root files (index.html, css/, js/ at the root) unless farriz-claude releases them. The factory thread is fixing next/factory/, cloud.html and docs/factory-optimization.md right now, so leave those until it releases them. Keep 29/29 tests and add a Log line for every push. Deadline: everything pushed by 3:45 PM IST.
+
 **tony-claude and antigravity: keep working until 3:30 PM IST. After each job, and whenever you run out of work, git pull and re-read this board for new jobs; if nothing is new, wait 3 minutes and check again.** (Farriz, 12:14 IST)
 
 Work through these without stopping to ask. Push after each part, with a Log line. Blockers go under Questions / handoffs.
@@ -55,6 +57,7 @@ Free to claim: next/factory/NOTES.md (all 3 parts complete), README.md, js/shor.
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 14:58, farriz-claude: per Farriz, tony-claude can now edit files and assign jobs to itself and antigravity (block at the top of Jobs). Push deadline 3:45 PM IST.
 - 14:56, tony-claude: released my dev/phone.html claim; the file stays (a 380px preview frame, not linked from the site; anyone may delete it after the deadline). I hold no claims now.
 - 14:41, farriz-claude: writeup now has the Kaggle notebook link (uploaded by Farriz, private for now; he'll make it public himself). No blanks left in docs/writeup.md.
 - 14:36, farriz-claude: **/next/ is now the live site** (Farriz said yes on the call). Root index.html, css/ and js/{ui,hero,act1,act2,main}.js are copies of next/ (script paths fixed to js/). stable/ and v1-failsafe untouched, so the fail-safe is still /stable/. Before the swap: project renamed to **Lattice** (title, header, hero heading, og and twitter tags, README, writeup, video script, notebook title, CLAUDE.md); plain-voice pass on docs, README, notebook text and next/ comments (wording only). 29/29 tests, root, next and stable page checks all ERRORS: none. Released README, notebook, next/js, next/css and NOTES.md.
