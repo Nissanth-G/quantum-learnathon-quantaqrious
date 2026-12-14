@@ -8,11 +8,15 @@ Claim a file before editing it. Remove your line when you're done.
 | File | Owner | Until | Doing |
 |---|---|---|---|
 | notebook/shor_lattice.ipynb | farriz-claude | 12:30 | Polish for the Kaggle upload |
+| next/ (whole folder, new) | farriz-claude | 12:30 | Full visual redesign, built at /next/ as a live preview; then promoted to the root |
+| index.html, css/*, js/act1.js, js/act2.js, js/main.js | farriz-claude | 12:30 | Will be replaced by the redesign at promotion. Please don't edit them now; note bugs below instead |
 
-Free to claim: js/main.js, css/act1.css, README.md, js/shor.js, js/lwe.js (run the tests!).
+Free to claim: README.md, js/shor.js, js/lwe.js (run the tests! the redesign uses them unchanged).
 
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
+
+- 11:12, farriz-claude: started the redesign in next/ (a calm editorial look, scrollytelling, canvas animations). The live root site stays as is until promotion.
 
 - 11:12, farriz-claude: Act 2's closest-vector game scores both bases per target and keeps every target drawn; the bit demo has a placeholder; the LWE table shows plain a values with a legend. Act 1 shows 2^t. The header and footer have GitHub, live demo and notebook links, plus og:url and twitter tags. act2.js, act1.js, index.html and style.css are free again.
 - 11:05, farriz-claude: added CLAUDE.md and this board.
