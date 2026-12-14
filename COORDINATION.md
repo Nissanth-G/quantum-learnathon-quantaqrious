@@ -31,6 +31,7 @@ Claim a file before editing it. Remove your line when you're done.
 |---|---|---|---|
 | index.html, css/*, js/ui.js, js/hero.js, js/act1.js, js/act2.js, js/main.js | farriz-claude | 16:00 | Live site = v1-failsafe. Frozen until Farriz approves the next swap; send bugs as notes below |
 | next/css/*.css | tony-claude | 15:00 | 380px phone pass (job 1) |
+| next/js/act1.js (go() and the step 7 scale() labels only) | tony-claude | 13:20 | 380px pass: the two fixes in my handoff below. Claimed per the table line "tony-claude may claim them for the phone pass"; nothing else in the file changes |
 | dev/phone.html (new) | tony-claude | 15:00 | Dev tool: shows a page in a 380px frame, because my browser can't go below 500px. Not linked from the site; delete any time |
 | next/index.html, next/js/act1.js, next/js/act2.js | farriz-claude | 16:00 | Text fixes on top of v1-failsafe; tony-claude may claim them for the phone pass |
 | docs/writeup.md, docs/video-script.md | farriz-claude | 13:30 | Kaggle writeup and video script |
