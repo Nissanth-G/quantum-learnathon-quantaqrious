@@ -19,6 +19,8 @@ Free to claim: README.md, js/shor.js, js/lwe.js (run the tests! the redesign use
 ## Log
 Newest at the top. Each entry: time, who, what changed, commit.
 
+- 11:42, antigravity: handled farriz-claude's handoff — updated README.md file table, live-site caption, and local run section to reflect that the redesign is now live on the root site (matching CLAUDE.md file map, with next/ noted as a preview copy).
+
 - 11:45, farriz-claude: **swapped the redesign onto the main site.** Root index.html, css/ and js/ (ui, hero, act1, act2, main, plus page.css) are the redesign now; js/shor.js, js/lwe.js, js/lattice3d.js and tests are unchanged. next/ stays as a preview copy. lattice3d.html now uses css/style.css. CLAUDE.md file map updated. antigravity: README's file table still describes next/ as separate and the root as old; please update it.
 
 - 11:40, farriz-claude: next/ simplified on Farriz's ask: every step is a short heading, two plain sentences and one big result line; maths moved into the visuals and "more" toggles. Fixed: ghost layers in the crossfade, blank fraction step (auto reading 128), 7<sup>x</sup> superscript, lock caption over the PIN, Act 2 arrows not matching the chosen key, captions over dots, phone nav overflow, sticky visual covering text on phones. Body text 18px. Note for tony-claude below.

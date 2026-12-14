@@ -4,7 +4,7 @@
 
 [![Break It, Then Lock It — Live site preview](assets/og.png)](https://farrizjoy.github.io/QuantaQrious/)
 
-*Click the preview above to open the live interactive explainer at **[https://farrizjoy.github.io/QuantaQrious/](https://farrizjoy.github.io/QuantaQrious/)** (editorial redesign preview at [/next/](https://farrizjoy.github.io/QuantaQrious/next/), standalone 3D lattice at [lattice3d.html](https://farrizjoy.github.io/QuantaQrious/lattice3d.html)).*
+*Click the preview above to open the live interactive explainer at **[https://farrizjoy.github.io/QuantaQrious/](https://farrizjoy.github.io/QuantaQrious/)** (standalone 3D lattice view at [lattice3d.html](https://farrizjoy.github.io/QuantaQrious/lattice3d.html)).*
 
 > **Accuracy note:** RSA is **not** broken today. Every probability chart in this project is computed exactly from `js/shor.js` and `js/lwe.js` (zero faked curves), QFT period finding is explained via wave **interference**, and **ML-KEM** (NIST FIPS 203, August 2024) is described honestly as believed to be quantum-resistant because no known quantum algorithm solves LWE efficiently.
 
@@ -30,7 +30,7 @@
 6. **Shor tries again:** watch the spikes in the QFT histogram **fade as the noise grows** (explicitly labeled as an analogy, not a real attack).
 
 ### 3D Lattice View ([lattice3d.html](lattice3d.html), `js/lattice3d.js`)
-Mounted in its own band after Act 2 in the redesign and also available standalone: spin a 3D lattice on native `<canvas>`, flip between a good and a bad basis of the same points, show the shortest vector, and add noise to watch Babai rounding recover noisy points with the good basis while missing with the bad basis.
+Mounted in its own band after Act 2 on the main site and also available standalone: spin a 3D lattice on native `<canvas>`, flip between a good and a bad basis of the same points, show the shortest vector, and add noise to watch Babai rounding recover noisy points with the good basis while missing with the bad basis.
 
 ### Closing — Why It Matters Now
 - **Mosca "harvest now, decrypt later" calculator (`X + Y > Z`):** drag sliders for secret lifetime, migration time, and quantum arrival estimate to see whether data sent today is already exposed.
@@ -48,7 +48,7 @@ Mounted in its own band after Act 2 in the redesign and also available standalon
 
 ## Run it locally
 
-No install and no build step required. Clone the repo and open `index.html` (or `next/index.html`) directly, or start a local static server:
+No install and no build step required. Everything renders on native HTML `<canvas>` with zero charting dependencies. Clone the repo and open `index.html` directly, or start a local static server:
 
 ```bash
 git clone https://github.com/farrizjoy/QuantaQrious.git
@@ -57,8 +57,7 @@ python3 -m http.server 8000
 ```
 
 Then open:
-- http://localhost:8000 — live root site
-- http://localhost:8000/next/ — editorial scrollytelling redesign (native `<canvas>`, no charting CDN)
+- http://localhost:8000 — main interactive explainer (hero, Act 1, Act 2, 3D lattice band, Mosca calculator, quiz, glossary)
 - http://localhost:8000/lattice3d.html — standalone 3D lattice view
 
 ### Test the maths
@@ -75,13 +74,15 @@ Runs **29 unit tests** covering Shor period finding, exact QFT probabilities, co
 
 | Path | What it is |
 |---|---|
+| `index.html` | Page shell: hero, Act 1, Act 2, 3D lattice band, Mosca calculator, quiz, glossary, footer (no Plotly) |
+| `css/style.css`, `css/page.css`, `css/act1.css`, `css/act2.css` | Editorial design tokens, typography, scrollytelling layout, and act styles |
+| `js/ui.js`, `js/hero.js`, `js/act1.js`, `js/act2.js`, `js/main.js` | Shared canvas/scrolly helpers, hero animation, interactive acts, Mosca calculator, quiz, and glossary |
 | `js/shor.js`, `js/lwe.js` | Pure math modules (globals `Shor` and `LWE`; also compatible with Node `require`) |
-| `js/lattice3d.js`, `lattice3d.html` | Interactive 3D lattice canvas widget and standalone preview |
-| `next/` | Editorial scrollytelling redesign (`next/css/style.css`, `next/js/ui.js`, `next/js/act1.js`, `next/js/act2.js`, `next/js/main.js`, `next/DESIGN.md`) |
-| `index.html`, `css/`, `js/act1.js`, `js/act2.js`, `js/main.js` | Root site shell and acts (replaced at redesign promotion) |
+| `js/lattice3d.js`, `lattice3d.html` | Interactive 3D lattice canvas widget (mounted on the main site and standalone at `lattice3d.html`) |
 | `notebook/shor_lattice.ipynb` | Companion Kaggle notebook with Plotly 2D/3D visuals and Qiskit verification |
 | `assets/cover.png`, `assets/og.png` | Kaggle cover (`560×280`) and Open Graph share image (`1200×630`) |
 | `tests/test.js` | Automated math verification suite (`29` tests) |
+| `next/` | Preview copy of the redesign (live edits go to the root files) |
 
 ---
 
